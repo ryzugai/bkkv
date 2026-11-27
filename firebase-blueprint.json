@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "PermohonanPalapes": {
+      "title": "Permohonan Kursus PALAPES UTeM",
+      "description": "Rekod permohonan pendaftaran kursus baharu (PK10/F1) atau pembetulan slip pendaftaran kursus (PK10/F2) oleh Pegawai Kadet PALAPES UTeM serta pengesahan Penasihat Akademik.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID pemilik permohonan (Pegawai Kadet)."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Alamat e-mel Google pemilik permohonan."
+        },
+        "formType": {
+          "type": "string",
+          "enum": ["F1", "F2"],
+          "description": "Jenis borang rasmi: F1 (Pendaftaran Baharu PK10/F1) atau F2 (Pembetulan Slip PK10/F2)."
+        },
+        "cadetName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150,
+          "description": "Nama penuh pegawai kadet dalam huruf besar."
+        },
+        "matricNo": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 15,
+          "pattern": "^[A-Z0-9]+$",
+          "description": "Nombor kad matrik UTeM."
+        },
+        "siri": {
+          "type": "string",
+          "enum": ["JUNIOR (SIRI 7)", "INTERMEDIATE (SIRI 6)", "SENIOR (SIRI 5)"],
+          "description": "Siri latihan PALAPES pegawai kadet."
+        },
+        "faculty": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "description": "Kod fakulti UTeM (cth: FTKM, FTMK, FAIX, FTKE, FTKEK, FTKIP, FPTT)."
+        },
+        "program": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Tahun dan kod program pengajian (cth: 1 / BMKV)."
+        },
+        "icOld": {
+          "type": "string",
+          "maxLength": 12,
+          "description": "Nombor kad pengenalan lama (jika ada)."
+        },
+        "icNew": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 14,
+          "description": "Nombor kad pengenalan baharu atau pasport."
+        },
+        "session": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "description": "Sesi akademik (cth: 2026/2027 atau 202620271)."
+        },
+        "semester": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Semester pengajian (cth: 1, 2, Khas)."
+        },
+        "prevCredit": {
+          "type": "string",
+          "maxLength": 4,
+          "description": "Jumlah kredit yang telah didaftarkan sebelum ini (untuk PK10/F2)."
+        },
+        "transferCredit": {
+          "type": "string",
+          "maxLength": 4,
+          "description": "Jumlah perpindahan kredit (jika ada)."
+        },
+        "courses": {
+          "type": "array",
+          "description": "Senarai kursus yang didaftar atau dipinda (maksimum 12 baris)."
+        },
+        "totalCredit": {
+          "type": "number",
+          "description": "Jumlah keseluruhan jam kredit yang didaftarkan."
+        },
+        "paName": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Nama penuh Penasihat Akademik."
+        },
+        "paStaffNo": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Nombor pekerja Penasihat Akademik."
+        },
+        "paTelExt": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Nombor sambungan telefon Penasihat Akademik."
+        },
+        "studentSigDataUrl": {
+          "type": "string",
+          "maxLength": 150000,
+          "description": "Imej data URL tandatangan digital pelajar."
+        },
+        "studentDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Tarikh tandatangan pelajar."
+        },
+        "paStatus": {
+          "type": "string",
+          "enum": ["MENUNGGU", "SETUJU", "TIDAK_SETUJU"],
+          "description": "Status pengesahan Penasihat Akademik."
+        },
+        "paSigDataUrl": {
+          "type": "string",
+          "maxLength": 150000,
+          "description": "Imej data URL tandatangan digital Penasihat Akademik."
+        },
+        "paDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Tarikh pengesahan Penasihat Akademik."
+        },
+        "paReviewedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID Penasihat Akademik atau Penyelaras yang mengesahkan permohonan."
+        },
+        "paRemarks": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Catatan tambahan daripada Penasihat Akademik."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Cap masa pelayan ketika permohonan dicipta."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Cap masa pelayan ketika permohonan terakhir dikemas kini."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "ownerEmail",
+        "formType",
+        "cadetName",
+        "matricNo",
+        "siri",
+        "faculty",
+        "program",
+        "icOld",
+        "icNew",
+        "session",
+        "semester",
+        "prevCredit",
+        "transferCredit",
+        "courses",
+        "totalCredit",
+        "paName",
+        "paStaffNo",
+        "paTelExt",
+        "studentSigDataUrl",
+        "studentDate",
+        "paStatus",
+        "paSigDataUrl",
+        "paDate",
+        "paReviewedByUid",
+        "paRemarks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PAStaff": {
+      "title": "Akaun Penasihat Akademik & Penyelaras",
+      "description": "Rekod akaun Penasihat Akademik (PA) / Penyelaras yang telah disahkan menggunakan kod akses penyelaras.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID bagi Penasihat Akademik."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Alamat e-mel Google Penasihat Akademik."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150,
+          "description": "Nama penuh Penasihat Akademik."
+        },
+        "staffNo": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Nombor pekerja staf UTeM."
+        },
+        "telExt": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Sambungan telefon pejabat."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["pa"],
+          "description": "Peranan akses portal PA."
+        },
+        "accessCode": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Kod akses penyelaras untuk pengesahan pendaftaran PA."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Cap masa pendaftaran akaun PA."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Cap masa kemas kini profil PA."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "staffNo",
+        "telExt",
+        "role",
+        "accessCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/permohonan_palapes/{applicationId}": {
+      "schema": {
+        "$ref": "#/entities/PermohonanPalapes"
+      },
+      "description": "Koleksi utama permohonan pendaftaran & pembetulan kursus PALAPES UTeM."
+    },
+    "/pa_staff/{uid}": {
+      "schema": {
+        "$ref": "#/entities/PAStaff"
+      },
+      "description": "Koleksi profil Penasihat Akademik / Penyelaras yang diberi kebenaran menyemak dan menandatangani permohonan."
+    }
+  }
+}

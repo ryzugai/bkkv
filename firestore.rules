@@ -1,0 +1,242 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'ryzugai@gmail.com';
+    }
+
+    function isPA() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/pa_staff/$(request.auth.uid));
+    }
+
+    function isValidCourseItem(item) {
+      return item is map
+        && item.keys().hasAll(['code', 'section', 'status', 'credit', 'lecturer'])
+        && item.keys().hasOnly(['code', 'section', 'status', 'credit', 'lecturer'])
+        && item.code is string && item.code.size() >= 1 && item.code.size() <= 12
+        && item.section is string && item.section.size() <= 4
+        && item.status is string && item.status.size() <= 12
+        && item.credit is string && item.credit.size() <= 4
+        && item.lecturer is string && item.lecturer.size() <= 150;
+    }
+
+    function isValidCoursesList(courses) {
+      return courses is list
+        && courses.size() >= 1
+        && courses.size() <= 12
+        && isValidCourseItem(courses[0])
+        && (courses.size() < 2 || isValidCourseItem(courses[1]))
+        && (courses.size() < 3 || isValidCourseItem(courses[2]))
+        && (courses.size() < 4 || isValidCourseItem(courses[3]))
+        && (courses.size() < 5 || isValidCourseItem(courses[4]))
+        && (courses.size() < 6 || isValidCourseItem(courses[5]))
+        && (courses.size() < 7 || isValidCourseItem(courses[6]))
+        && (courses.size() < 8 || isValidCourseItem(courses[7]))
+        && (courses.size() < 9 || isValidCourseItem(courses[8]))
+        && (courses.size() < 10 || isValidCourseItem(courses[9]))
+        && (courses.size() < 11 || isValidCourseItem(courses[10]))
+        && (courses.size() < 12 || isValidCourseItem(courses[11]));
+    }
+
+    function isValidPermohonanData(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'ownerEmail', 'formType', 'cadetName', 'matricNo', 'siri',
+          'faculty', 'program', 'icOld', 'icNew', 'session', 'semester',
+          'prevCredit', 'transferCredit', 'courses', 'totalCredit',
+          'paName', 'paStaffNo', 'paTelExt', 'studentSigDataUrl', 'studentDate',
+          'paStatus', 'paSigDataUrl', 'paDate', 'paReviewedByUid', 'paRemarks',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'ownerEmail', 'formType', 'cadetName', 'matricNo', 'siri',
+          'faculty', 'program', 'icOld', 'icNew', 'session', 'semester',
+          'prevCredit', 'transferCredit', 'courses', 'totalCredit',
+          'paName', 'paStaffNo', 'paTelExt', 'studentSigDataUrl', 'studentDate',
+          'paStatus', 'paSigDataUrl', 'paDate', 'paReviewedByUid', 'paRemarks',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.ownerEmail is string && data.ownerEmail.size() <= 150
+        && data.formType in ['F1', 'F2']
+        && data.cadetName is string && data.cadetName.size() >= 2 && data.cadetName.size() <= 150
+        && data.matricNo is string && data.matricNo.size() >= 5 && data.matricNo.size() <= 15 && data.matricNo.matches('^[A-Z0-9]+$')
+        && data.siri in ['JUNIOR (SIRI 7)', 'INTERMEDIATE (SIRI 6)', 'SENIOR (SIRI 5)']
+        && data.faculty is string && data.faculty.size() >= 2 && data.faculty.size() <= 20
+        && data.program is string && data.program.size() >= 2 && data.program.size() <= 40
+        && data.icOld is string && data.icOld.size() <= 12
+        && data.icNew is string && data.icNew.size() >= 6 && data.icNew.size() <= 14
+        && data.session is string && data.session.size() >= 4 && data.session.size() <= 20
+        && data.semester is string && data.semester.size() <= 10
+        && data.prevCredit is string && data.prevCredit.size() <= 4
+        && data.transferCredit is string && data.transferCredit.size() <= 4
+        && isValidCoursesList(data.courses)
+        && data.totalCredit is number && data.totalCredit >= 0 && data.totalCredit <= 30
+        && data.paName is string && data.paName.size() <= 150
+        && data.paStaffNo is string && data.paStaffNo.size() <= 20
+        && data.paTelExt is string && data.paTelExt.size() <= 20
+        && data.studentSigDataUrl is string && data.studentSigDataUrl.size() <= 150000
+        && data.studentDate is string && data.studentDate.size() <= 20
+        && data.paStatus in ['MENUNGGU', 'SETUJU', 'TIDAK_SETUJU']
+        && data.paSigDataUrl is string && data.paSigDataUrl.size() <= 150000
+        && data.paDate is string && data.paDate.size() <= 20
+        && data.paReviewedByUid is string && data.paReviewedByUid.size() <= 128
+        && data.paRemarks is string && data.paRemarks.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPAStaffData(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'staffNo', 'telExt', 'role', 'accessCode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'staffNo', 'telExt', 'role', 'accessCode', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 150
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 150
+        && data.staffNo is string && data.staffNo.size() <= 20
+        && data.telExt is string && data.telExt.size() <= 20
+        && data.role == 'pa'
+        && data.accessCode is string && data.accessCode.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION: /pa_staff/{uid}
+    // =========================================================================
+    match /pa_staff/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(uid)
+        && isVerifiedUser()
+        && request.auth.uid == uid
+        && isValidPAStaffData(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().accessCode == 'PALAPES2026'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidPAStaffData(incoming())
+        && (
+          (
+            request.auth.uid == uid
+            && incoming().uid == existing().uid
+            && incoming().email == existing().email
+            && incoming().role == existing().role
+            && incoming().accessCode == existing().accessCode
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'staffNo', 'telExt', 'updatedAt'])
+          )
+          || isAdmin()
+        );
+
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION: /permohonan_palapes/{applicationId}
+    // =========================================================================
+    match /permohonan_palapes/{applicationId} {
+      allow get: if isValidId(applicationId)
+        && isVerifiedUser()
+        && (existing().ownerUid == request.auth.uid || isAdmin() || isPA());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.ownerUid == request.auth.uid || isAdmin() || isPA());
+
+      allow create: if isValidId(applicationId)
+        && isVerifiedUser()
+        && isValidPermohonanData(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().ownerEmail == request.auth.token.email
+        && incoming().paStatus == 'MENUNGGU'
+        && incoming().paSigDataUrl == ''
+        && incoming().paDate == ''
+        && incoming().paReviewedByUid == ''
+        && incoming().paRemarks == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(applicationId)
+        && isVerifiedUser()
+        && isValidPermohonanData(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Cadet edits own pending application
+          (
+            existing().ownerUid == request.auth.uid
+            && existing().paStatus == 'MENUNGGU'
+            && incoming().paStatus == 'MENUNGGU'
+            && incoming().paSigDataUrl == ''
+            && incoming().paDate == ''
+            && incoming().paReviewedByUid == ''
+            && incoming().paRemarks == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'formType', 'cadetName', 'matricNo', 'siri', 'faculty', 'program',
+              'icOld', 'icNew', 'session', 'semester', 'prevCredit', 'transferCredit',
+              'courses', 'totalCredit', 'paName', 'paStaffNo', 'paTelExt',
+              'studentSigDataUrl', 'studentDate', 'updatedAt'
+            ])
+          )
+          // Action 2: PA / Admin reviews and signs application (terminal lock enforced for non-admins)
+          || (
+            (isPA() || isAdmin())
+            && (existing().paStatus == 'MENUNGGU' || isAdmin())
+            && incoming().paStatus in ['SETUJU', 'TIDAK_SETUJU']
+            && incoming().paReviewedByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'paStatus', 'paSigDataUrl', 'paDate', 'paName', 'paStaffNo', 'paTelExt',
+              'paReviewedByUid', 'paRemarks', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(applicationId)
+        && isVerifiedUser()
+        && (
+          (existing().ownerUid == request.auth.uid && existing().paStatus == 'MENUNGGU')
+          || isAdmin()
+        );
+    }
+  }
+}

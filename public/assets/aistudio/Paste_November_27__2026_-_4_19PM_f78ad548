@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Borang Pendaftaran & Pembetulan Kursus PALAPES UTeM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 210mm;
+        min-height: 297mm;
+        padding: 10mm 12mm;
+        margin: 0;
+        background: white !important;
+        box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+      @page { size: A4 portrait; margin: 0; }
+    }
+    .form-font { font-family: Arial, Helvetica, sans-serif; }
+    .char-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 19px;
+      height: 22px;
+      border: 1px solid #000;
+      border-right: none;
+      font-weight: bold;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    .char-box:last-child { border-right: 1px solid #000; }
+    .dotted-line {
+      border-bottom: 1px dotted #000;
+      min-height: 18px;
+      font-weight: bold;
+      font-size: 12px;
+      padding-left: 4px;
+      text-transform: uppercase;
+    }
+    canvas.sig-pad {
+      touch-action: none;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+
+  <!-- BAR NAVIGASI (TIDAK DICETAK) -->
+  <header class="no-print bg-emerald-900 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-amber-400 text-emerald-950 font-extrabold px-2.5 py-1 rounded text-sm">PALAPES UTeM</div>
+        <div>
+          <h1 class="font-bold text-base leading-tight">Sistem Pengurusan Borang Kursus BKKV</h1>
+          <p class="text-xs text-emerald-200">136 Pegawai Kadet (Siri 5, 6 & 7) • Akses Kadet & Penasihat Akademik</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="switchRole('kadet')" id="btn-role-kadet" class="px-3 py-1.5 rounded text-xs font-bold bg-amber-400 text-emerald-950">Mod Pegawai Kadet</button>
+        <button onclick="switchRole('pa')" id="btn-role-pa" class="px-3 py-1.5 rounded text-xs font-bold bg-emerald-800 hover:bg-emerald-700 text-white">Portal Penasihat Akademik (PA)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- PANEL KAWALAN KIRI (TIDAK DICETAK) -->
+    <aside class="no-print lg:col-span-4 space-y-4">
+
+      <!-- PANEL MOD KADET -->
+      <div id="panel-kadet" class="bg-white p-4 rounded-xl shadow border border-slate-200 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">1. Jenis Borang Rasmi</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setFormType('F1')" id="btn-F1" class="py-2 px-2 text-xs font-bold rounded border-2 border-emerald-700 bg-emerald-50 text-emerald-900">
+              Pendaftaran Baharu (PK10/F1)
+            </button>
+            <button onclick="setFormType('F2')" id="btn-F2" class="py-2 px-2 text-xs font-bold rounded border border-slate-300 bg-white text-slate-700">
+              Pembetulan Slip (PK10/F2)
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">2. Tapis Siri / Pilih Nama Kadet</label>
+          <select id="filter-siri" onchange="populateCadetDropdown()" class="w-full mb-2 p-2 text-xs border rounded bg-slate-50 font-semibold">
+            <option value="ALL">Semua Siri (136 Kadet)</option>
+            <option value="JUNIOR (SIRI 7)">Junior - Siri 7 (49 Kadet)</option>
+            <option value="INTERMEDIATE (SIRI 6)">Intermediate - Siri 6 (45 Kadet)</option>
+            <option value="SENIOR (SIRI 5)">Senior - Siri 5 (42 Kadet)</option>
+          </select>
+          <select id="select-kadet" onchange="onSelectCadet()" class="w-full p-2 text-xs border rounded font-bold bg-amber-50 border-amber-300">
+            <option value="">-- Sila Pilih Nama Pegawai Kadet --</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">No. Kad Pengenalan</label>
+            <input type="text" id="inp-ic" maxlength="12" placeholder="040517045123" oninput="syncForm()" class="w-full p-2 text-xs border rounded" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Sesi / Semester</label>
+            <input type="text" id="inp-sesi" value="202620271" maxlength="9" oninput="syncForm()" class="w-full p-2 text-xs border rounded" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Kod BKKV</label>
+            <input type="text" id="inp-kod" value="BKKV1112" maxlength="8" oninput="syncForm()" class="w-full p-2 text-xs border rounded font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Seksyen</label>
+            <input type="text" id="inp-seksyen" value="01" maxlength="2" oninput="syncForm()" class="w-full p-2 text-xs border rounded" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Status / Tindakan</label>
+            <select id="inp-status" onchange="syncForm()" class="w-full p-2 text-xs border rounded">
+              <option value="HW">HW (Hadir Wajib)</option>
+              <option value="TAMBAH">TAMBAH (+)</option>
+              <option value="GUGUR">GUGUR (-)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">3. Pensyarah / Jurulatih BKKV</label>
+          <select id="inp-pensyarah" onchange="syncForm()" class="w-full p-2 text-xs border rounded">
+            <option value="MEJAR (K) MOHD GUZAIRY BIN ABD GHANI">MEJAR (K) MOHD GUZAIRY BIN ABD GHANI</option>
+            <option value="KAPTEN (K) PENYELARAS PALAPES">KAPTEN (K) PENYELARAS PALAPES</option>
+            <option value="LEFTENAN (K) JURULATIH BKKV">LEFTENAN (K) JURULATIH BKKV</option>
+          </select>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded border space-y-2">
+          <label class="block text-xs font-bold text-slate-700">4. Maklumat Penasihat Akademik (PA)</label>
+          <input type="text" id="inp-pa-nama" placeholder="Nama Penuh PA (cth: DR. AHMAD BIN ALI)" oninput="syncForm()" class="w-full p-2 text-xs border rounded" />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="inp-pa-staf" placeholder="No. Pekerja (cth: 01234)" oninput="syncForm()" class="w-full p-2 text-xs border rounded" />
+            <input type="text" id="inp-pa-tel" placeholder="Samb. Tel (cth: 8821)" oninput="syncForm()" class="w-full p-2 text-xs border rounded" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold text-slate-600">5. Tandatangan Digital Pelajar</label>
+            <button onclick="clearPad('pad-pelajar')" class="text-[11px] text-red-600 underline">Padam</button>
+          </div>
+          <canvas id="pad-pelajar" width="320" height="80" class="sig-pad w-full border border-slate-400 rounded bg-white"></canvas>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="submitToCloud()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-3 rounded text-xs shadow">
+            Hantar ke Sistem (PA)
+          </button>
+          <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded text-xs shadow">
+            Cetak / Simpan PDF
+          </button>
+        </div>
+        <p id="status-msg" class="text-xs font-semibold text-emerald-700"></p>
+      </div>
+
+      <!-- PANEL MOD PENASIHAT AKADEMIK (PA) -->
+      <div id="panel-pa" class="hidden bg-white p-4 rounded-xl shadow border border-slate-200 space-y-4">
+        <div class="bg-amber-50 border border-amber-300 p-3 rounded">
+          <h2 class="font-bold text-sm text-amber-950">Semakan & Pengesahan PA</h2>
+          <p class="text-xs text-amber-800">Pilih rekod kadet di bawah untuk semak borang dan turunkan tandatangan PA.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Senarai Permohonan Dihantar:</label>
+          <div id="list-submissions" class="max-h-56 overflow-y-auto divide-y border rounded text-xs">
+            <div class="p-3 text-slate-500 italic">Tiada rekod dihantar dalam sesi ini lagi.</div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Keputusan Penasihat Akademik</label>
+          <select id="pa-decision" onchange="syncForm()" class="w-full p-2 text-xs border rounded font-bold">
+            <option value="SETUJU">DISAHKAN SETUJU (AGREE)</option>
+            <option value="TIDAK SETUJU">TIDAK SETUJU (DISAGREE)</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold text-slate-600">Tandatangan Digital PA</label>
+            <button onclick="clearPad('pad-pa')" class="text-[11px] text-red-600 underline">Padam</button>
+          </div>
+          <canvas id="pad-pa" width="320" height="80" class="sig-pad w-full border border-slate-400 rounded bg-white"></canvas>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="approveByPA()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-3 rounded text-xs">
+            Sahkan & Simpan
+          </button>
+          <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded text-xs">
+            Cetak PDF Rasmi
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- PREVIEW BORANG RASMI UTeM (A4) -->
+    <section class="lg:col-span-8 flex justify-center">
+      <div id="print-area" class="form-font bg-white w-[210mm] min-h-[297mm] p-[12mm] shadow-lg border border-slate-300 text-black text-[11px] leading-snug">
+
+        <!-- HEADER UTeM -->
+        <div class="flex justify-between items-start mb-2">
+          <div class="flex items-center gap-2">
+            <div class="border-2 border-black px-2 py-1 font-extrabold text-lg tracking-tighter">UTeM</div>
+            <div class="text-[8px] font-bold leading-tight">UNIVERSITI TEKNIKAL<br>MALAYSIA MELAKA</div>
+          </div>
+          <div class="text-center flex-1 px-2">
+            <div class="font-bold text-[13px]">UNIVERSITI TEKNIKAL MALAYSIA MELAKA</div>
+            <div id="form-title-bm" class="font-bold text-[12px]">BORANG PENDAFTARAN KURSUS</div>
+            <div id="form-title-en" class="font-bold text-[10px]">COURSE REGISTRATION FORM</div>
+          </div>
+          <div id="form-iso-code" class="text-[9px] font-bold">UTeM(ISO)PP/PK10/F1</div>
+        </div>
+
+        <div class="text-center text-[9.5px] mb-2">
+          <div class="font-bold">SILA BACA DENGAN TELITI</div>
+          <div class="font-bold">SILA RUJUK PANDUAN MENGISI BORANG PENDAFTARAN KURSUS</div>
+          <div class="italic text-[8.5px]">PLEASE READ CAREFULLY • REFER TO THE GUIDELINES ON FILLING THE COURSE REGISTRATION FORM</div>
+        </div>
+
+        <div id="bahagian-a-label" class="font-bold text-[11px] mb-1">BAHAGIAN A : UNTUK DIISI OLEH PELAJAR <span class="italic font-normal text-[9.5px]">/ PART A : TO BE COMPLETED BY THE STUDENT</span></div>
+
+        <!-- MAKLUMAT PELAJAR -->
+        <table class="w-full border-collapse mb-2 text-[10.5px]">
+          <tr>
+            <td class="w-36 align-top py-1"><b>Nama Pelajar</b><br><i class="text-[9px]">Name</i></td>
+            <td class="w-3 align-top py-1">:</td>
+            <td class="py-1">
+              <div id="out-nama" class="dotted-line"></div>
+              <div class="text-[8.5px] text-slate-700">(Huruf Besar Seperti Dalam Kad Pengenalan / <i>Name in CAPITAL LETTERS as in IC</i>)</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="align-top py-1"><b>No. Kad Pengenalan</b><br><i class="text-[9px]">IC / Passport No.</i></td>
+            <td class="align-top py-1">:</td>
+            <td class="py-1">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div id="boxes-ic" class="flex"></div>
+                <div class="flex items-center gap-1">
+                  <span><b>Tahun / Program:</b></span>
+                  <div id="out-program" class="dotted-line w-32"></div>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="align-top py-1"><b>No. Kad Matrik</b><br><i class="text-[9px]">Matriculation No.</i></td>
+            <td class="align-top py-1">:</td>
+            <td class="py-1">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div id="boxes-matrik" class="flex"></div>
+                <div class="flex items-center gap-1">
+                  <span><b>Sesi / Sem:</b></span>
+                  <div id="boxes-sesi" class="flex"></div>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="align-top py-1"><b>Fakulti</b><br><i class="text-[9px]">Faculty</i></td>
+            <td class="align-top py-1">:</td>
+            <td class="py-1">
+              <div id="out-fakulti" class="dotted-line w-48"></div>
+            </td>
+          </tr>
+        </table>
+
+        <!-- JADUAL KURSUS F1 (PENDAFTARAN BAHARU) -->
+        <div id="table-f1-wrap">
+          <p class="text-[8.5px] mb-1">Isikan kod 'UM' bagi kursus ULANGAN, 'UG' bagi ULANG GRED, 'HW' bagi HADIR WAJIB.</p>
+          <table class="w-full border border-black border-collapse text-center text-[10px]">
+            <thead>
+              <tr class="font-bold bg-slate-50">
+                <th class="border border-black w-8 py-1">BIL</th>
+                <th class="border border-black w-32 py-1">KOD KURSUS<br><i class="font-normal text-[8.5px]">COURSE CODE</i></th>
+                <th class="border border-black w-16 py-1">SEKSYEN<br><i class="font-normal text-[8.5px]">SECTION</i></th>
+                <th class="border border-black w-16 py-1">STATUS<br><i class="font-normal text-[8.5px]">STATUS</i></th>
+                <th class="border border-black w-14 py-1">KREDIT<br><i class="font-normal text-[8.5px]">CREDIT</i></th>
+                <th class="border border-black py-1">TANDATANGAN & NAMA PENSYARAH<br><i class="font-normal text-[8.5px]">LECTURER'S NAME & SIGNATURE</i></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-f1"></tbody>
+          </table>
+        </div>
+
+        <!-- JADUAL KURSUS F2 (PEMBETULAN SLIP) -->
+        <div id="table-f2-wrap" class="hidden">
+          <table class="w-full border border-black border-collapse text-center text-[10px]">
+            <thead>
+              <tr class="font-bold bg-slate-50">
+                <th class="border border-black w-36 py-1">KOD KURSUS<br><i class="font-normal text-[8.5px]">COURSE CODE</i></th>
+                <th class="border border-black w-20 py-1">SEKSYEN<br><i class="font-normal text-[8.5px]">SECTION</i></th>
+                <th class="border border-black w-28 py-1">TAMBAH / GUGUR<br><i class="font-normal text-[8.5px]">COURSE ADD/DROP</i></th>
+                <th class="border border-black py-1">TANDATANGAN PENSYARAH<br><i class="font-normal text-[8.5px]">LECTURER'S SIGNATURE</i></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-f2"></tbody>
+          </table>
+        </div>
+
+        <!-- BAHAGIAN TANDATANGAN PELAJAR & PENASIHAT AKADEMIK -->
+        <div class="grid grid-cols-2 gap-6 mt-4 text-[10px]">
+          <div>
+            <div>Saya ingin mendaftar / meminda kursus seperti di atas.</div>
+            <div class="italic text-[8.5px] mb-2">Please register / amend the above courses</div>
+            <div class="h-16 flex items-end justify-center border-b border-dotted border-black">
+              <img id="img-sig-pelajar" class="max-h-14 hidden" />
+            </div>
+            <div class="text-center font-bold mt-1">(Tandatangan Pelajar)</div>
+            <div class="text-center italic text-[8.5px]">(Student's Signature)</div>
+            <div class="mt-3">Tarikh / <i>Date</i> : <span id="out-tarikh-pelajar" class="font-bold"></span></div>
+          </div>
+
+          <div>
+            <div class="text-center font-bold">
+              Disahkan <span id="out-setuju" class="underline">Setuju</span> / <span id="out-tidak-setuju" class="line-through text-slate-400">Tidak Setuju</span>
+            </div>
+            <div class="text-center italic text-[8.5px] mb-2">Agree / Disagree</div>
+            <div class="h-16 flex items-end justify-center border-b border-dotted border-black">
+              <img id="img-sig-pa" class="max-h-14 hidden" />
+            </div>
+            <div class="text-center font-bold mt-1">(Tandatangan Penasihat Akademik)</div>
+            <div class="text-center italic text-[8.5px] mb-2">(Academic Advisor's Signature)</div>
+            <div class="space-y-1 text-[9.5px]">
+              <div class="flex"><span class="w-24">Nama Penuh</span>: <span id="out-pa-nama" class="dotted-line flex-1"></span></div>
+              <div class="flex"><span class="w-24">No. Pekerja</span>: <span id="out-pa-staf" class="dotted-line flex-1"></span></div>
+              <div class="flex"><span class="w-24">Samb. Tel</span>: <span id="out-pa-tel" class="dotted-line flex-1"></span></div>
+              <div class="flex"><span class="w-24">Tarikh</span>: <span id="out-tarikh-pa" class="dotted-line flex-1"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAHAGIAN DEKAN -->
+        <div class="border-t border-black mt-4 pt-2 text-[9px]">
+          <div class="font-bold">Sila dapatkan kelulusan Dekan Fakulti jika Penasihat Akademik tidak bersetuju dengan permohonan di atas.</div>
+          <div class="font-bold mt-2">DILULUSKAN / TIDAK DILULUSKAN</div>
+          <div class="flex justify-between items-end mt-8">
+            <div class="border-t border-dotted border-black w-56 text-center pt-1">(Tandatangan & Cop Dekan Fakulti)</div>
+            <div>Tarikh : ..............................</div>
+          </div>
+          <div class="text-center text-[8px] mt-3">(Salinan Pertama - Untuk Bahagian Pengurusan Akademik / <i>First Copy - For Academic Management Division</i>)</div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // PANGKALAN DATA PENUH 136 PEGAWAI KADET PALAPES UTeM (DIEKSTRAK DARI EXCEL)
+    const CADETS_DB = [
+      {"s":"JUNIOR (SIRI 7)","n":"AHMAD AFNAN AZIEM BIN MOHD AZMIE","m":"B132611557","f":"FTKM","p":"BMKV"},
+      {"s":"JUNIOR (SIRI 7)","n":"AHMAD FAZRI RIZKY BIN RIDWAN","m":"B152610334","f":"FAIX","p":"BAXZ"},
+      {"s":"JUNIOR (SIRI 7)","n":"AIMAN HAKIM BIN IMRAN SHAMSUL","m":"B132611597","f":"FTKM","p":"BMKV"},
+      {"s":"JUNIOR (SIRI 7)","n":"ALIF IKHWAN BIN ZAMRI","m":"B112610137","f":"FTKE","p":"BELG"},
+      {"s":"JUNIOR (SIRI 7)","n":"ALYA AFIQAH BINTI BERHANUDIN","m":"B152610127","f":"FAIX","p":"BAXI"},
+      {"s":"JUNIOR (SIRI 7)","n":"ANIS ZARIFAH BINTI AZMI","m":"B122610568","f":"FTKEK","p":"BERT"},
+      {"s":"JUNIOR (SIRI 7)","n":"AZWAR ALRYYAN BIN ADNAN MAHMOOD MOHAMED EBRAHIM QUBAIL","m":"B132611513","f":"FTKM","p":"BMKU"},
+      {"s":"JUNIOR (SIRI 7)","n":"DINAR MURSYIDA AINA BINTI ROSLEE","m":"B142610787","f":"FTKIP","p":"BMIK"},
+      {"s":"JUNIOR (SIRI 7)","n":"FARAH DANIA BINTI MUHAMMAD RAHMATULLAH","m":"B032610800","f":"FTMK","p":"BITS"},
+      {"s":"JUNIOR (SIRI 7)","n":"JACKSON ENGAN BILONG","m":"B132611291","f":"FTKM","p":"BMKS"},
+      {"s":"JUNIOR (SIRI 7)","n":"KHAIRUNNISA BINTI SUHAIMI","m":"B152610390","f":"FAIX","p":"BAXZ"},
+      {"s":"JUNIOR (SIRI 7)","n":"KHATRUL SYAHMINA BINTI KAMARULZAMAN","m":"B032610589","f":"FTMK","p":"BITM"},
+      {"s":"JUNIOR (SIRI 7)","n":"MOHAMAD AIMAN HAKIM BIN MOHD NOR HAFIZ","m":"B032610488","f":"FTMK","p":"BITE"},
+      {"s":"JUNIOR (SIRI 7)","n":"MOHAMAD NOR KHALISH PUTRA BIN MD NOR RAMLI","m":"B132611119","f":"FTKM","p":"BMKH"},
+      {"s":"JUNIOR (SIRI 7)","n":"MOHAMED FIKRI BIN MOHAMED HAIRI","m":"B112610679","f":"FTKE","p":"BELT"},
+      {"s":"JUNIOR (SIRI 7)","n":"MOHAMED IMRAN BIN MOHAMED ISMAIL","m":"B142610759","f":"FTKIP","p":"BMIG"},
+      {"s":"JUNIOR (SIRI 7)","n":"MOHAMMAD NAZIM BIN DIUN","m":"B132611124","f":"FTKM","p":"BMKH"},
+      {"s":"JUNIOR (SIRI 7)","n":"MOHAMMAD RAIHAN BIN MOHAMMAD RAHIM","m":"B112610386","f":"FTKE","p":"BELM"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD ADIB BIN ZOLKEPLI","m":"B122610139","f":"FTKEK","p":"BERE"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD AIMAN AL-ARSYAD BIN NOOR AZMAN","m":"B032610809","f":"FTMK","p":"BITS"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD ALIF FAIDHI BIN RAMLI","m":"B112610796","f":"FTKE","p":"BELT"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD ALIFF BIN MOHD ARIFF","m":"B112610755","f":"FTKE","p":"BELT"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD ASYRAF BIN MOHAMAD YUNUS","m":"B122610124","f":"FTKEK","p":"BERE"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD ASYRAF BIN SEZURI","m":"B132611324","f":"FTKM","p":"BMKS"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD AZMIN BIN AHMAD","m":"B032610219","f":"FTMK","p":"BITC"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD AZNIL IKHWAN BIN AZUAN","m":"B132610897","f":"FTKM","p":"BMKA"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD FARIS BIN MUHADZIR","m":"B132611687","f":"FTKM","p":"BMKV"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD FARISH HAKIMI BIN MOHD FADZIL","m":"B112610457","f":"FTKE","p":"BELM"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD HAZIQ IRFAN BIN MD AZIZI","m":"B142611084","f":"FTKIP","p":"BMIW"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD IMAN ZAFRY BIN AZMY","m":"B112610795","f":"FTKE","p":"BELT"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD IRFAN ISKANDAR BIN ABDUL RASHID","m":"B132610864","f":"FTKM","p":"BMKA"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD NUR AKBAR BIN NOR AZHAN","m":"B132611112","f":"FTKM","p":"BMKH"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD NURZIKRY BIN MOHD.SUKURI","m":"B142611131","f":"FTKIP","p":"BMIW"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD SAMIER ASYRAAF BIN JASMI","m":"B112610067","f":"FTKE","p":"BELK"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD SYAM SUAIDI BIN MOHD SUMARDI","m":"B132610927","f":"FTKM","p":"BMKA"},
+      {"s":"JUNIOR (SIRI 7)","n":"MUHAMMAD UMAR KHATTAB BIN MOHD ZAMRI","m":"B132611107","f":"FTKM","p":"BMKH"},
+      {"s":"JUNIOR (SIRI 7)","n":"NASIRUDDIN BIN MANSOR","m":"B142610913","f":"FTKIP","p":"BMIM"},
+      {"s":"JUNIOR (SIRI 7)","n":"NUR IRDINA HUDA BINTI BAIRI","m":"B032610385","f":"FTMK","p":"BITD"},
+      {"s":"JUNIOR (SIRI 7)","n":"NUR MAISARAH BINTI MOHD ZAKI","m":"B032610519","f":"FTMK","p":"BITM"},
+      {"s":"JUNIOR (SIRI 7)","n":"NURSYAUQINA NASUHA BINTI MOHD ADRI","m":"B062611054","f":"FPTT","p":"BTMI"},
+      {"s":"JUNIOR (SIRI 7)","n":"NURUL SAKINAH BINTI MOHD JAIS","m":"B122610197","f":"FTKEK","p":"BERG"},
+      {"s":"JUNIOR (SIRI 7)","n":"NURUL SYUKRINA BINTI AZMAN","m":"B112610148","f":"FTKE","p":"BELG"},
+      {"s":"JUNIOR (SIRI 7)","n":"PUTRI NUR ALYA NABILA BINTI ABDUL MANAN","m":"B122610396","f":"FTKEK","p":"BERL"},
+      {"s":"JUNIOR (SIRI 7)","n":"RIFDIE SYABHIL BIN ROSHIDIE","m":"B112610782","f":"FTKE","p":"BELT"},
+      {"s":"JUNIOR (SIRI 7)","n":"ROSHAMIZAN BIN ROSAZMAN","m":"B112610017","f":"FTKE","p":"BELG"},
+      {"s":"JUNIOR (SIRI 7)","n":"SHARIFAH NURIEN BATRISYIA BINTI SYED ABDUL HADI","m":"B112610642","f":"FTKE","p":"BELS"},
+      {"s":"JUNIOR (SIRI 7)","n":"WAN BATRISYIA BINTI MEOR ZAMZILA","m":"B122610407","f":"FTKEK","p":"BERR"},
+      {"s":"JUNIOR (SIRI 7)","n":"WAN MOHAMAD ZULHELMI BIN WAN HELMI","m":"B112610556","f":"FTKE","p":"BELR"},
+      {"s":"JUNIOR (SIRI 7)","n":"ZULAEKA BINTI ARAS","m":"B032610390","f":"FTMK","p":"BITD"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"AHMAD DARWISY HFIY BIN MOHD ZAWAWI","m":"B132510100","f":"FTKM","p":"BMKA"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"AIDIEL DANISH BIN SHAARDAN","m":"B132510696","f":"FTKM","p":"BMKV"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"AKMAL FIRDAUS BIN AHMAD MUSFAREZA","m":"B142510490","f":"FTKIP","p":"BMIW"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"AMIRA ZULAIKHA BINTI ZAINOL","m":"B122510120","f":"FTKEK","p":"BERC"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"AQASHA BIN YUSOFF","m":"B132510663","f":"FTKM","p":"BMKV"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"ARIFAH NUR AIN BINTI ARDI MAZWAN","m":"B122510593","f":"FTKEK","p":"BERT"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"AYU RAYHANNAH ARISHA BINTI AHMAD TARMIZI","m":"B152510286","f":"FAIX","p":"BAXZ"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"HAIKAL HAKIM BIN KHAIRULANUAR","m":"B062510068","f":"FPTT","p":"BTEC"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MAIZATUL FATMA BINTI MOHAMAD FADZIL","m":"B032510498","f":"FTMK","p":"BITM"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMAD ALIF MUQRI BIN SAZULHISHAM","m":"B132510197","f":"FTKM","p":"BMKH"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMAD DANIEL BIN MUHAMAD FAIRUZ","m":"B112510239","f":"FTKE","p":"BELK"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD AFIQ BIN MOHD AMIZULFAZLE","m":"B112510594","f":"FTKE","p":"BELS"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD AFIQ FATHULLAH BIN ARIZAM","m":"B132510215","f":"FTKM","p":"BMKH"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD AMIRUL AIMAN BIN MOHD TARMIZI","m":"B132510203","f":"FTKM","p":"BMKH"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD FAKHRUL IMAN BIN SAMSUL RIZAL","m":"B152510250","f":"FAIX","p":"BAXZ"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD FIRDAUS BIN AZMI","m":"B122510223","f":"FTKEK","p":"BERG"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD HAFIZUDDIN BIN BAHARUDIN","m":"B112510251","f":"FTKE","p":"BELK"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD HAIKAL HARITH BIN RAHIM","m":"B132510578","f":"FTKM","p":"BMKU"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD LUKHMAN BIN MOHD RUSWADI","m":"B122510333","f":"FTKEK","p":"BERG"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD LUQMANUL HAKIM BIN ABDUL KHANAN","m":"B152510147","f":"FAIX","p":"BAXZ"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD MUIZZUDDIN BIN FAUZI","m":"B122510562","f":"FTKEK","p":"BERR"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD NABIL MOHD TAM","m":"B152510111","f":"FAIX","p":"BAXI"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD RIFAAT BIN ZAINI","m":"B112510013","f":"FTKE","p":"BELG"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD SAIFULLAH BIN HASNAN","m":"B152510295","f":"FAIX","p":"BAXZ"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD SYAZWAN BIN AZMAN","m":"B112510097","f":"FTKE","p":"BELG"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD TAJUDDIN NUR IMAN BIN ALIAS","m":"B122510343","f":"FTKEK","p":"BERG"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"MUHAMMAD ZAFRAN BIN ABDUL","m":"B112510299","f":"FTKE","p":"BELK"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NOOR AZIZAH BINTI HAMID","m":"B032510572","f":"FTMK","p":"BITS"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NOOR SYAHEERAH BINTI ZAINUDIN","m":"B032510664","f":"FTMK","p":"BITS"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NUR ALYA ADLIYANA BINTI MOHD NAPIZI","m":"B032510189","f":"FTMK","p":"BITC"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NUR AMIRA SYAHIRA BINTI SAMSURI","m":"B142510458","f":"FTKIP","p":"BMIP"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NUR FARAH SHAMIRA BINTI KHALID","m":"B152510230","f":"FAIX","p":"BAXZ"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NUR HAWA ZAIMIN BINTI JASMIN","m":"B152510234","f":"FAIX","p":"BAXZ"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NUR I'RDINA SAFIYYA BINTI ASLAN","m":"B062510405","f":"FPTT","p":"BTMM"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NUR NADHIRAH HUSNA BINTI HAFIZ","m":"B152510284","f":"FAIX","p":"BAXZ"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NUR NADIA SYAZANA BINTI MOHD ROZI","m":"B062510231","f":"FPTT","p":"BTMI"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NUR SABRINA BINTI HAMZAH","m":"B132510760","f":"FTKM","p":"BMKV"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NURIN HUSNAA BINTI MAZLAN","m":"B032510529","f":"FTMK","p":"BITM"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"NURUL ANIS BINTI ABDUL GHANI","m":"B122510604","f":"FTKEK","p":"BERT"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"ONG ZHI LING","m":"B062510446","f":"FPTT","p":"BTMM"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"PUTERI AFRINA BINTI SHAHIZUZZINNI","m":"B152510214","f":"FAIX","p":"BAXZ"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"SITI SALMAH BINTI MOHD SABRI","m":"B132510648","f":"FTKM","p":"BMKV"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"SITI SARAH BINTI SUHAIMI","m":"B122510100","f":"FTKEK","p":"BERC"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"SYARIFAH NURUL NATASHA BINTI SYED NAZRI","m":"B032510199","f":"FTMK","p":"BITC"},
+      {"s":"INTERMEDIATE (SIRI 6)","n":"YUVAN A/L LOGANATHAN","m":"B122510271","f":"FTKEK","p":"BERG"},
+      {"s":"SENIOR (SIRI 5)","n":"AIN NURBALQIS BINTI RUSLI","m":"B062410073","f":"FPTT","p":"BTEC"},
+      {"s":"SENIOR (SIRI 5)","n":"AMIRUL HIZAMI BIN HAMZAH","m":"B032410048","f":"FTMK","p":"BITC"},
+      {"s":"SENIOR (SIRI 5)","n":"DEVHADARSHAN A/L BALAN","m":"B122410716","f":"FTKEK","p":"BERR"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD AIMAN HAKIM BIN ISKANDAR","m":"B132410516","f":"FTKM","p":"BMKV"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD SYAHMI ISKANDAR BIN SHAMSHUL KASMADI","m":"B032410554","f":"FTMK","p":"BITS"},
+      {"s":"SENIOR (SIRI 5)","n":"NUR IRDINA BINTI IDROS","m":"B032410163","f":"FTMK","p":"BITC"},
+      {"s":"SENIOR (SIRI 5)","n":"AMEER ASHRAF BIN ROSZAINI","m":"B032410228","f":"FTMK","p":"BITD"},
+      {"s":"SENIOR (SIRI 5)","n":"CHEN WAN MING","m":"B062410224","f":"FPTT","p":"BTMI"},
+      {"s":"SENIOR (SIRI 5)","n":"DEVA KUMARRAN A/L POORNESVERAN","m":"B132410374","f":"FTKM","p":"BMKU"},
+      {"s":"SENIOR (SIRI 5)","n":"IMRAN HAFIZ BIN KAMARUDIN","m":"B032410143","f":"FTMK","p":"BITC"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD ARIFF BIN ARIFIN","m":"B112410534","f":"FTKE","p":"BELT"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD HAZIQ MUHAMMAD RAFIK","m":"B122410399","f":"FTKEK","p":"BERR"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD IZZUL IZYRAF BIN MURAT","m":"B112410193","f":"FTKE","p":"BELK"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD SYAFIQKA BIN KAMARUL AZARIN","m":"B142410184","f":"FTKIP","p":"BMIP"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD SYAZWAN BIN SAHHAFAR","m":"B132410234","f":"FTKM","p":"BMKM"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD YUSUF HAKIM BIN JAMALUDIN","m":"B112410142","f":"FTKE","p":"BELG"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD ZAIM BIN MOHAMED AZLAN","m":"B032410628","f":"FTMK","p":"BITS"},
+      {"s":"SENIOR (SIRI 5)","n":"NURUL FATIHA BINTI SAWARODDIN","m":"B062410488","f":"FPTT","p":"BTMS"},
+      {"s":"SENIOR (SIRI 5)","n":"RAJA NOR IZZATY BINTI RAJA BUJANG","m":"B032410229","f":"FTMK","p":"BITD"},
+      {"s":"SENIOR (SIRI 5)","n":"AHMAD NUR AZAM BIN NOOR SAZLEE","m":"B132410094","f":"FTKM","p":"BMKA"},
+      {"s":"SENIOR (SIRI 5)","n":"ARFARUSYAIDI ZAFRAN BIN JOEZAINY","m":"B032410404","f":"FTMK","p":"BITI"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD HAZIQ BIN MOHAMAD NOOR","m":"B122410423","f":"FTKEK","p":"BERT"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD IRFAN BIN MOHD RAZIF","m":"B112410351","f":"FTKE","p":"BELM"},
+      {"s":"SENIOR (SIRI 5)","n":"NUR SYIFA BINTI ELIAS","m":"B112410292","f":"FTKE","p":"BELM"},
+      {"s":"SENIOR (SIRI 5)","n":"NURUL ASYIRA ASYIQIN BINTI AFFENDY","m":"B062410086","f":"FPTT","p":"BTEC"},
+      {"s":"SENIOR (SIRI 5)","n":"AMSYAR FAUZAN BIN MOHD NOOR","m":"B132410624","f":"FTKM","p":"BMKV"},
+      {"s":"SENIOR (SIRI 5)","n":"EMMYRITTA BINTI MOHAMAD JOHARI","m":"B062410025","f":"FPTT","p":"BTEC"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMAD FADHILAH BIN FAIZUL YAZAN","m":"B062410227","f":"FPTT","p":"BTMI"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMAD FARAHAQEMI AIEDID BIN MUHAMAD DUZUHRI","m":"B132410508","f":"FTKM","p":"BMKV"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD IQBAL ISKANDAR BIN HAFIZ","m":"B122410335","f":"FTKEK","p":"BERR"},
+      {"s":"SENIOR (SIRI 5)","n":"NIK ALIF AIMAN HAKIMI BIN ABDUL GHANI","m":"B132410515","f":"FTKM","p":"BMKV"},
+      {"s":"SENIOR (SIRI 5)","n":"HAKIMIE BIN RIZA","m":"B062410443","f":"FPTT","p":"BTMM"},
+      {"s":"SENIOR (SIRI 5)","n":"MOHAMAD SYARIFUDDIN BIN MOHD ADNAN","m":"B132410326","f":"FTKM","p":"BMKU"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD HADI IHSAN BIN RASIDI","m":"B142410095","f":"FTKIP","p":"BMIG"},
+      {"s":"SENIOR (SIRI 5)","n":"NUR ARYSSA AIREEN BINTI MOHD SALEHEN","m":"B142410471","f":"FTKIP","p":"BMIW"},
+      {"s":"SENIOR (SIRI 5)","n":"IMRAN HAKIM BIN AZRI","m":"B062410303","f":"FPTT","p":"BTMI"},
+      {"s":"SENIOR (SIRI 5)","n":"MUHAMMAD HAKIM BIN AZLI AZAMIN","m":"B062410554","f":"FPTT","p":"BTMS"},
+      {"s":"SENIOR (SIRI 5)","n":"NUR NADZIRAH BINTI MOHAMAD HANIF","m":"B032410674","f":"FTMK","p":"BITZ"},
+      {"s":"SENIOR (SIRI 5)","n":"SULAIMAN TANJUNG BIN SYAHRIL","m":"B122410169","f":"FTKEK","p":"BERG"},
+      {"s":"SENIOR (SIRI 5)","n":"NUR SYAZA IRDINI BINTI SHAIFUL AZMI","m":"B122410509","f":"FTKEK","p":"BERT"},
+      {"s":"SENIOR (SIRI 5)","n":"NU`AIM BIN NIZARUDIN","m":"B132410430","f":"FTKM","p":"BMKU"},
+      {"s":"SENIOR (SIRI 5)","n":"UMMU KULTHUM BINTI SAFI`AI","m":"B142410075","f":"FTKIP","p":"BMIG"}
+    ];
+
+    let currentFormType = 'F1';
+    let selectedCadet = null;
+    let submissions = JSON.parse(localStorage.getItem('palapes_submissions') || '[]');
+    let activeSubmissionIdx = null;
+
+    function renderBoxes(containerId, text, count) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      const clean = (text || '').toUpperCase().padEnd(count, ' ');
+      for (let i = 0; i < count; i++) {
+        const div = document.createElement('div');
+        div.className = 'char-box';
+        div.textContent = clean[i] === ' ' ? '' : clean[i];
+        el.appendChild(div);
+      }
+    }
+
+    function populateCadetDropdown() {
+      const siri = document.getElementById('filter-siri').value;
+      const sel = document.getElementById('select-kadet');
+      sel.innerHTML = '<option value="">-- Sila Pilih Nama Pegawai Kadet --</option>';
+      CADETS_DB.forEach((c, idx) => {
+        if (siri === 'ALL' || c.s === siri) {
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = `${c.n} (${c.m})`;
+          sel.appendChild(opt);
+        }
+      });
+    }
+
+    function onSelectCadet() {
+      const idx = document.getElementById('select-kadet').value;
+      if (idx === '') return;
+      selectedCadet = CADETS_DB[idx];
+      if (selectedCadet.s.includes('JUNIOR')) document.getElementById('inp-kod').value = 'BKKV1112';
+      else if (selectedCadet.s.includes('INTERMEDIATE')) document.getElementById('inp-kod').value = 'BKKV2112';
+      else document.getElementById('inp-kod').value = 'BKKV3112';
+      syncForm();
+    }
+
+    function setFormType(type) {
+      currentFormType = type;
+      document.getElementById('btn-F1').className = type === 'F1'
+        ? 'py-2 px-2 text-xs font-bold rounded border-2 border-emerald-700 bg-emerald-50 text-emerald-900'
+        : 'py-2 px-2 text-xs font-bold rounded border border-slate-300 bg-white text-slate-700';
+      document.getElementById('btn-F2').className = type === 'F2'
+        ? 'py-2 px-2 text-xs font-bold rounded border-2 border-emerald-700 bg-emerald-50 text-emerald-900'
+        : 'py-2 px-2 text-xs font-bold rounded border border-slate-300 bg-white text-slate-700';
+
+      document.getElementById('form-title-bm').textContent = type === 'F1'
+        ? 'BORANG PENDAFTARAN KURSUS' : 'BORANG PEMBETULAN SLIP PENDAFTARAN KURSUS';
+      document.getElementById('form-title-en').textContent = type === 'F1'
+        ? 'COURSE REGISTRATION FORM' : 'COURSE REGISTRATION CORRECTION FORM';
+      document.getElementById('form-iso-code').textContent = type === 'F1'
+        ? 'UTeM(ISO)PP/PK10/F1' : 'UTeM(ISO)PP/PK10/F2';
+
+      document.getElementById('table-f1-wrap').classList.toggle('hidden', type !== 'F1');
+      document.getElementById('table-f2-wrap').classList.toggle('hidden', type !== 'F2');
+      syncForm();
+    }
+
+    function buildCourseTables() {
+      const kod = document.getElementById('inp-kod').value.toUpperCase();
+      const sek = document.getElementById('inp-seksyen').value.toUpperCase();
+      const stat = document.getElementById('inp-status').value;
+      const pensyarah = document.getElementById('inp-pensyarah').value;
+
+      // Bina 12 baris F1
+      let htmlF1 = '';
+      for (let i = 1; i <= 12; i++) {
+        htmlF1 += `<tr class="h-6">
+          <td class="border border-black">${i}</td>
+          <td class="border border-black font-bold">${i === 1 ? kod : ''}</td>
+          <td class="border border-black font-bold">${i === 1 ? sek : ''}</td>
+          <td class="border border-black font-bold">${i === 1 ? stat : ''}</td>
+          <td class="border border-black font-bold">${i === 1 ? '1' : ''}</td>
+          <td class="border border-black text-[9px] font-semibold">${i === 1 ? pensyarah : ''}</td>
+        </tr>`;
+      }
+      htmlF1 += `<tr class="font-bold"><td colspan="4" class="border border-black text-right pr-2 py-1">JUMLAH KREDIT / TOTAL CREDIT</td><td class="border border-black">1</td><td class="border border-black"></td></tr>`;
+      document.getElementById('tbody-f1').innerHTML = htmlF1;
+
+      // Bina 7 baris F2
+      let htmlF2 = '';
+      for (let i = 1; i <= 7; i++) {
+        htmlF2 += `<tr class="h-7">
+          <td class="border border-black font-bold">${i === 1 ? kod : ''}</td>
+          <td class="border border-black font-bold">${i === 1 ? sek : ''}</td>
+          <td class="border border-black font-bold">${i === 1 ? stat : ''}</td>
+          <td class="border border-black text-[9px] font-semibold">${i === 1 ? pensyarah : ''}</td>
+        </tr>`;
+      }
+      document.getElementById('tbody-f2').innerHTML = htmlF2;
+    }
+
+    function syncForm() {
+      const today = new Date().toLocaleDateString('ms-MY');
+      document.getElementById('out-tarikh-pelajar').textContent = today;
+      document.getElementById('out-tarikh-pa').textContent = today;
+
+      if (selectedCadet) {
+        document.getElementById('out-nama').textContent = selectedCadet.n;
+        document.getElementById('out-fakulti').textContent = selectedCadet.f;
+        document.getElementById('out-program').textContent = `1 / ${selectedCadet.p}`;
+        renderBoxes('boxes-matrik', selectedCadet.m, 10);
+      } else {
+        renderBoxes('boxes-matrik', '', 10);
+      }
+
+      renderBoxes('boxes-ic', document.getElementById('inp-ic').value, 12);
+      renderBoxes('boxes-sesi', document.getElementById('inp-sesi').value, 9);
+
+      document.getElementById('out-pa-nama').textContent = document.getElementById('inp-pa-nama').value;
+      document.getElementById('out-pa-staf').textContent = document.getElementById('inp-pa-staf').value;
+      document.getElementById('out-pa-tel').textContent = document.getElementById('inp-pa-tel').value;
+
+      const dec = document.getElementById('pa-decision').value;
+      document.getElementById('out-setuju').className = dec === 'SETUJU' ? 'underline' : 'line-through text-slate-400';
+      document.getElementById('out-tidak-setuju').className = dec === 'TIDAK SETUJU' ? 'underline' : 'line-through text-slate-400';
+
+      buildCourseTables();
+    }
+
+    // SIGNATURE PAD HANDLER
+    function initPad(canvasId, imgId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      let drawing = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+
+      const start = (e) => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      const move = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        const img = document.getElementById(imgId);
+        img.src = canvas.toDataURL();
+        img.classList.remove('hidden');
+      };
+      const end = () => { drawing = false; };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end);
+    }
+
+    function clearPad(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      const imgId = canvasId === 'pad-pelajar' ? 'img-sig-pelajar' : 'img-sig-pa';
+      document.getElementById(imgId).classList.add('hidden');
+    }
+
+    function switchRole(role) {
+      document.getElementById('panel-kadet').classList.toggle('hidden', role !== 'kadet');
+      document.getElementById('panel-pa').classList.toggle('hidden', role !== 'pa');
+      if (role === 'pa') renderSubmissionsList();
+    }
+
+    function submitToCloud() {
+      if (!selectedCadet) { alert('Sila pilih nama pegawai kadet terlebih dahulu.'); return; }
+      const record = {
+        cadet: selectedCadet,
+        formType: currentFormType,
+        ic: document.getElementById('inp-ic').value,
+        sesi: document.getElementById('inp-sesi').value,
+        kod: document.getElementById('inp-kod').value,
+        seksyen: document.getElementById('inp-seksyen').value,
+        status: document.getElementById('inp-status').value,
+        pensyarah: document.getElementById('inp-pensyarah').value,
+        paNama: document.getElementById('inp-pa-nama').value,
+        paStaf: document.getElementById('inp-pa-staf').value,
+        paTel: document.getElementById('inp-pa-tel').value,
+        sigPelajar: document.getElementById('pad-pelajar').toDataURL(),
+        sigPA: '',
+        decision: 'SETUJU',
+        approved: false
+      };
+      submissions.push(record);
+      localStorage.setItem('palapes_submissions', JSON.stringify(submissions));
+      document.getElementById('status-msg').textContent = `Berjaya dihantar untuk ${selectedCadet.n}! PA kini boleh menyemak di Portal PA.`;
+    }
+
+    function renderSubmissionsList() {
+      const box = document.getElementById('list-submissions');
+      if (submissions.length === 0) return;
+      box.innerHTML = submissions.map((s, i) => `
+        <div onclick="loadSubmission(${i})" class="p-2.5 hover:bg-emerald-50 cursor-pointer flex justify-between items-center">
+          <div>
+            <div class="font-bold">${s.cadet.n}</div>
+            <div class="text-[10px] text-slate-600">${s.cadet.m} • ${s.formType} • ${s.kod}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold ${s.approved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+            ${s.approved ? 'DISAHKAN' : 'MENUNGGU PA'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function loadSubmission(i) {
+      activeSubmissionIdx = i;
+      const s = submissions[i];
+      selectedCadet = s.cadet;
+      setFormType(s.formType);
+      document.getElementById('inp-ic').value = s.ic;
+      document.getElementById('inp-sesi').value = s.sesi;
+      document.getElementById('inp-kod').value = s.kod;
+      document.getElementById('inp-seksyen').value = s.seksyen;
+      document.getElementById('inp-status').value = s.status;
+      document.getElementById('inp-pensyarah').value = s.pensyarah;
+      document.getElementById('inp-pa-nama').value = s.paNama;
+      document.getElementById('inp-pa-staf').value = s.paStaf;
+      document.getElementById('inp-pa-tel').value = s.paTel;
+
+      const imgP = document.getElementById('img-sig-pelajar');
+      imgP.src = s.sigPelajar;
+      imgP.classList.remove('hidden');
+      syncForm();
+    }
+
+    function approveByPA() {
+      if (activeSubmissionIdx === null) { alert('Sila pilih nama kadet daripada senarai permohonan.'); return; }
+      submissions[activeSubmissionIdx].approved = true;
+      submissions[activeSubmissionIdx].decision = document.getElementById('pa-decision').value;
+      submissions[activeSubmissionIdx].sigPA = document.getElementById('pad-pa').toDataURL();
+      localStorage.setItem('palapes_submissions', JSON.stringify(submissions));
+      renderSubmissionsList();
+      alert('Pengesahan Penasihat Akademik berjaya disimpan!');
+    }
+
+    // INIT
+    populateCadetDropdown();
+    initPad('pad-pelajar', 'img-sig-pelajar');
+    initPad('pad-pa', 'img-sig-pa');
+    syncForm();
+  </script>
+</body>
+</html>
