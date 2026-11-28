@@ -19,14 +19,9 @@ export function getDefaultYear(siri: SiriType): string {
   return '3';
 }
 
-export const BKKV_LECTURERS: string[] = [
-  'MEJAR (K) MOHD GUZAIRY BIN ABD GHANI',
-  'KAPTEN (K) PENYELARAS PALAPES UTeM',
-  'LEFTENAN (K) JURULATIH BKKV SIRI 7 (JUNIOR)',
-  'LEFTENAN (K) JURULATIH BKKV SIRI 6 (INTERMEDIATE)',
-  'LEFTENAN (K) JURULATIH BKKV SIRI 5 (SENIOR)',
-  'KAPTEN (K) PEGAWAI LATIH PALAPES UTeM',
-];
+export const DEFAULT_LECTURER = 'LT. DR. MOHD GUZAIRY BIN ABD GHANI';
+
+export const BKKV_LECTURERS: string[] = [DEFAULT_LECTURER];
 
 export const ADVISOR_PRESETS: AdvisorPreset[] = [
   {

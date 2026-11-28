@@ -379,13 +379,17 @@ export const OfficialUTeMForm: React.FC<OfficialUTeMFormProps> = ({ form }) => {
             </thead>
             <tbody>
               {f1Rows.map((row, idx) => {
+                const hasCourse = Boolean(row.code.trim());
                 const codeChars = padChars(row.code.replace(/\s+/g, ''), 8);
                 const secChars = padChars(row.section, 2);
                 const statusChars = padChars(row.status, 4);
                 const credChars = padRightAlign(row.credit, 2);
 
                 return (
-                  <tr key={idx} className="h-[22px] text-[10px]">
+                  <tr
+                    key={idx}
+                    className={`${hasCourse ? 'h-[44px]' : 'h-[19px]'} text-[10px]`}
+                  >
                     <td className="border border-black font-semibold text-[9.5px]">
                       {idx + 1}
                     </td>
@@ -409,15 +413,30 @@ export const OfficialUTeMForm: React.FC<OfficialUTeMFormProps> = ({ form }) => {
                         {ch}
                       </td>
                     ))}
-                    <td className="border border-black text-left px-1.5 text-[8.2px] font-semibold leading-tight truncate">
-                      {row.code ? row.lecturer : ''}
+                    <td className="border border-black px-1.5 py-0.5 align-bottom">
+                      {hasCourse && (
+                        <div className="flex flex-col justify-end h-[40px]">
+                          <div className="h-[26px] flex items-end justify-center border-b border-dotted border-black/60 pb-0.5">
+                            {form.lecturerSigDataUrl && (
+                              <img
+                                src={form.lecturerSigDataUrl}
+                                alt="Tandatangan Pensyarah BKKV"
+                                className="max-h-[24px] max-w-[155px] object-contain"
+                              />
+                            )}
+                          </div>
+                          <div className="text-center text-[7.4px] font-bold leading-tight pt-0.5 truncate uppercase">
+                            {row.lecturer}
+                          </div>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
               })}
 
               {/* JUMLAH KREDIT */}
-              <tr className="h-[22px]">
+              <tr className="h-[21px]">
                 <td
                   colSpan={15}
                   className="border border-black text-center font-bold text-[9.5px] py-0.5"
@@ -436,7 +455,7 @@ export const OfficialUTeMForm: React.FC<OfficialUTeMFormProps> = ({ form }) => {
         </div>
       ) : (
         /* BAHAGIAN JADUAL KURSUS F2 (6 BARIS BERPETAK BERASINGAN SEPERTI BORANG RASMI) */
-        <div className="mt-4">
+        <div className="mt-3">
           <div className="grid grid-cols-[164px_66px_124px_1fr] gap-3 items-end mb-2 text-center font-bold text-[9.5px] leading-tight">
             <div className="text-left">
               <div>KOD KURSUS</div>
@@ -457,35 +476,53 @@ export const OfficialUTeMForm: React.FC<OfficialUTeMFormProps> = ({ form }) => {
           </div>
 
           <div className="space-y-3">
-            {f2Rows.map((row, idx) => (
-              <div
-                key={idx}
-                className="grid grid-cols-[164px_66px_124px_1fr] gap-3 items-end"
-              >
-                <div>
-                  <CharBoxes
-                    value={row.code.replace(/\s+/g, '')}
-                    count={8}
-                    width={19}
-                    height={22}
-                  />
+            {f2Rows.map((row, idx) => {
+              const hasCourse = Boolean(row.code.trim());
+              return (
+                <div
+                  key={idx}
+                  className="grid grid-cols-[164px_66px_124px_1fr] gap-3 items-end"
+                >
+                  <div className="pb-1">
+                    <CharBoxes
+                      value={row.code.replace(/\s+/g, '')}
+                      count={8}
+                      width={19}
+                      height={22}
+                    />
+                  </div>
+                  <div className="flex justify-center pb-1">
+                    <CharBoxes value={row.section} count={2} width={20} height={22} />
+                  </div>
+                  <div className="flex justify-center pb-1">
+                    <CharBoxes
+                      value={hasCourse ? formatF2AddDropCode(row.status) : ''}
+                      count={4}
+                      width={20}
+                      height={22}
+                    />
+                  </div>
+                  <div className="flex flex-col justify-end">
+                    <div
+                      className={`border-b border-black flex items-end justify-center pb-0.5 ${
+                        hasCourse ? 'h-[34px]' : 'h-[24px]'
+                      }`}
+                    >
+                      {hasCourse && form.lecturerSigDataUrl && (
+                        <img
+                          src={form.lecturerSigDataUrl}
+                          alt="Tandatangan Pensyarah BKKV"
+                          className="max-h-[30px] max-w-[180px] object-contain"
+                        />
+                      )}
+                    </div>
+                    <div className="text-center text-[7.6px] font-bold uppercase truncate min-h-[11px] pt-0.5">
+                      {hasCourse ? row.lecturer : ''}
+                    </div>
+                  </div>
                 </div>
-                <div className="flex justify-center">
-                  <CharBoxes value={row.section} count={2} width={20} height={22} />
-                </div>
-                <div className="flex justify-center">
-                  <CharBoxes
-                    value={row.code ? formatF2AddDropCode(row.status) : ''}
-                    count={4}
-                    width={20}
-                    height={22}
-                  />
-                </div>
-                <div className="border-b border-black pb-0.5 min-h-[22px] flex items-end justify-center text-[8.5px] font-semibold uppercase truncate px-1">
-                  {row.code ? row.lecturer : ''}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

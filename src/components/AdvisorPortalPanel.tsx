@@ -542,6 +542,14 @@ export const AdvisorPortalPanel: React.FC<AdvisorPortalPanelProps> = ({
             </div>
 
             <SignaturePad
+              label="Tandatangan Pensyarah BKKV — Lt. Dr. Mohd Guzairy bin Abd Ghani (Pilihan)"
+              value={previewForm.lecturerSigDataUrl}
+              onChange={(sig) => onUpdatePreviewPAFields({ lecturerSigDataUrl: sig })}
+              disabled={isTerminalLockedForNonAdmin}
+              height={84}
+            />
+
+            <SignaturePad
               label="Tandatangan Digital Penasihat Akademik *"
               value={previewForm.paSigDataUrl}
               onChange={(sig) => onUpdatePreviewPAFields({ paSigDataUrl: sig })}

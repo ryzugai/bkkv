@@ -44,6 +44,7 @@ export interface PermohonanFormState {
   paTelExt: string;
   studentSigDataUrl: string;
   studentDate: string;
+  lecturerSigDataUrl: string;
   paStatus: PAStatus;
   paSigDataUrl: string;
   paDate: string;

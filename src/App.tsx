@@ -84,6 +84,7 @@ function createInitialForm(formType: FormType = 'F1'): PermohonanFormState {
     paTelExt: '',
     studentSigDataUrl: '',
     studentDate: todayMY(),
+    lecturerSigDataUrl: '',
     paStatus: 'MENUNGGU',
     paSigDataUrl: '',
     paDate: '',
@@ -414,6 +415,7 @@ function PalapesWorkspace() {
       paTelExt: sanitizeStr(cadetForm.paTelExt, FIELD_LIMITS.paTelExt, false),
       studentSigDataUrl: cadetForm.studentSigDataUrl.slice(0, FIELD_LIMITS.sigDataUrl),
       studentDate: sanitizeStr(cadetForm.studentDate || todayMY(), FIELD_LIMITS.dateStr),
+      lecturerSigDataUrl: (cadetForm.lecturerSigDataUrl || '').slice(0, FIELD_LIMITS.sigDataUrl),
     };
 
     try {
@@ -490,6 +492,7 @@ function PalapesWorkspace() {
       paTelExt: rec.paTelExt,
       studentSigDataUrl: rec.studentSigDataUrl,
       studentDate: rec.studentDate,
+      lecturerSigDataUrl: rec.lecturerSigDataUrl || '',
       paStatus: rec.paStatus,
       paSigDataUrl: rec.paSigDataUrl,
       paDate: rec.paDate,
@@ -582,6 +585,7 @@ function PalapesWorkspace() {
       paTelExt: rec.paTelExt || paProfile?.telExt || '',
       studentSigDataUrl: rec.studentSigDataUrl,
       studentDate: rec.studentDate,
+      lecturerSigDataUrl: rec.lecturerSigDataUrl || '',
       paStatus: rec.paStatus === 'MENUNGGU' ? 'SETUJU' : rec.paStatus,
       paSigDataUrl: rec.paSigDataUrl,
       paDate: rec.paDate || todayMY(),
@@ -627,6 +631,10 @@ function PalapesWorkspace() {
         paTelExt: sanitizeStr(paPreviewForm.paTelExt, FIELD_LIMITS.paTelExt),
         paReviewedByUid: user.uid,
         paRemarks: sanitizeStr(paPreviewForm.paRemarks, FIELD_LIMITS.paRemarks),
+        lecturerSigDataUrl: (paPreviewForm.lecturerSigDataUrl || '').slice(
+          0,
+          FIELD_LIMITS.sigDataUrl
+        ),
         updatedAt: serverTimestamp(),
       });
       setSelectedPARecord((prev) =>
@@ -641,6 +649,7 @@ function PalapesWorkspace() {
               paTelExt: paPreviewForm.paTelExt,
               paReviewedByUid: user.uid,
               paRemarks: paPreviewForm.paRemarks,
+              lecturerSigDataUrl: paPreviewForm.lecturerSigDataUrl,
             }
           : null
       );

@@ -82,6 +82,7 @@ service cloud.firestore {
           'faculty', 'program', 'icOld', 'icNew', 'session', 'semester',
           'prevCredit', 'transferCredit', 'courses', 'totalCredit',
           'paName', 'paStaffNo', 'paTelExt', 'studentSigDataUrl', 'studentDate',
+          'lecturerSigDataUrl',
           'paStatus', 'paSigDataUrl', 'paDate', 'paReviewedByUid', 'paRemarks',
           'createdAt', 'updatedAt'
         ])
@@ -106,6 +107,7 @@ service cloud.firestore {
         && data.paTelExt is string && data.paTelExt.size() <= 20
         && data.studentSigDataUrl is string && data.studentSigDataUrl.size() <= 150000
         && data.studentDate is string && data.studentDate.size() <= 20
+        && (!('lecturerSigDataUrl' in data) || (data.lecturerSigDataUrl is string && data.lecturerSigDataUrl.size() <= 150000))
         && data.paStatus in ['MENUNGGU', 'SETUJU', 'TIDAK_SETUJU']
         && data.paSigDataUrl is string && data.paSigDataUrl.size() <= 150000
         && data.paDate is string && data.paDate.size() <= 20
@@ -215,7 +217,7 @@ service cloud.firestore {
               'formType', 'cadetName', 'matricNo', 'siri', 'faculty', 'program',
               'icOld', 'icNew', 'session', 'semester', 'prevCredit', 'transferCredit',
               'courses', 'totalCredit', 'paName', 'paStaffNo', 'paTelExt',
-              'studentSigDataUrl', 'studentDate', 'updatedAt'
+              'studentSigDataUrl', 'studentDate', 'lecturerSigDataUrl', 'updatedAt'
             ])
           )
           // Action 2: PA / Admin reviews and signs application (terminal lock enforced for non-admins)
@@ -226,7 +228,7 @@ service cloud.firestore {
             && incoming().paReviewedByUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'paStatus', 'paSigDataUrl', 'paDate', 'paName', 'paStaffNo', 'paTelExt',
-              'paReviewedByUid', 'paRemarks', 'updatedAt'
+              'paReviewedByUid', 'paRemarks', 'lecturerSigDataUrl', 'updatedAt'
             ])
           )
         );

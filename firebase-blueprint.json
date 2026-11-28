@@ -118,6 +118,11 @@
           "maxLength": 20,
           "description": "Tarikh tandatangan pelajar."
         },
+        "lecturerSigDataUrl": {
+          "type": "string",
+          "maxLength": 150000,
+          "description": "Imej data URL tandatangan digital Pensyarah / Jurulatih BKKV."
+        },
         "paStatus": {
           "type": "string",
           "enum": ["MENUNGGU", "SETUJU", "TIDAK_SETUJU"],

@@ -572,34 +572,12 @@ export const CadetPanel: React.FC<CadetPanelProps> = ({
                   </label>
                   <select
                     disabled={isLockedApproved}
-                    value={BKKV_LECTURERS.includes(row.lecturer) ? row.lecturer : '__CUSTOM__'}
-                    onChange={(e) => {
-                      if (e.target.value !== '__CUSTOM__') {
-                        updateCourse(idx, { lecturer: e.target.value });
-                      }
-                    }}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                    value={BKKV_LECTURERS[0]}
+                    onChange={(e) => updateCourse(idx, { lecturer: e.target.value })}
+                    className="w-full px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
                   >
-                    {BKKV_LECTURERS.map((lec) => (
-                      <option key={lec} value={lec}>
-                        {lec}
-                      </option>
-                    ))}
-                    <option value="__CUSTOM__">Lain-lain (Taip Nama Pensyarah)</option>
+                    <option value={BKKV_LECTURERS[0]}>{BKKV_LECTURERS[0]}</option>
                   </select>
-                  {!BKKV_LECTURERS.includes(row.lecturer) && (
-                    <input
-                      type="text"
-                      disabled={isLockedApproved}
-                      maxLength={150}
-                      value={row.lecturer}
-                      onChange={(e) =>
-                        updateCourse(idx, { lecturer: e.target.value.toUpperCase() })
-                      }
-                      placeholder="Taip nama penuh pensyarah..."
-                      className="mt-1.5 w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700"
-                    />
-                  )}
                 </div>
               </div>
             ))}
@@ -661,13 +639,26 @@ export const CadetPanel: React.FC<CadetPanelProps> = ({
         </div>
 
         {/* 6. Tandatangan Digital Pelajar */}
-        <div className="pt-1 border-t border-slate-100">
+        <div className="pt-1 border-t border-slate-100 space-y-4">
           <SignaturePad
             label="6. Tandatangan Digital Pelajar *"
             value={form.studentSigDataUrl}
             onChange={(sig) => updateField('studentSigDataUrl', sig)}
             disabled={isLockedApproved}
           />
+
+          <div className="space-y-1">
+            <SignaturePad
+              label="7. Tandatangan Pensyarah BKKV (Lt. Dr. Mohd Guzairy bin Abd Ghani)"
+              value={form.lecturerSigDataUrl}
+              onChange={(sig) => updateField('lecturerSigDataUrl', sig)}
+              disabled={isLockedApproved}
+              height={84}
+            />
+            <p className="text-[11px] text-slate-500">
+              Pilihan: Pensyarah boleh menandatangani terus secara digital di sini, atau biarkan kosong untuk ruangan tandatangan fizikal semasa dicetak.
+            </p>
+          </div>
         </div>
 
         {/* Status / Feedback */}
