@@ -310,8 +310,11 @@ function PalapesWorkspace() {
   const handleSelectCadet = (cadet: CadetRecord) => {
     const defaultCode = getDefaultBKKVCode(cadet.s);
     const defaultYear = getDefaultYear(cadet.s);
+    const firstPalapesIdx = cadetForm.courses.findIndex((row) => row.status !== 'GUGUR');
     const updatedCourses = cadetForm.courses.map((row, idx) =>
-      idx === 0 ? { ...row, code: defaultCode } : row
+      idx === (firstPalapesIdx >= 0 ? firstPalapesIdx : 0) && row.status !== 'GUGUR'
+        ? { ...row, code: defaultCode, lecturer: BKKV_LECTURERS[0] }
+        : row
     );
     setCadetForm((prev) => ({
       ...prev,
@@ -326,29 +329,49 @@ function PalapesWorkspace() {
   };
 
   const handleChangeFormType = (type: FormType) => {
-    setCadetForm((prev) => ({
-      ...prev,
-      formType: type,
-      session:
-        type === 'F1'
-          ? prev.session === '202620271'
-            ? '2026/2027'
-            : prev.session
-          : prev.session === '2026/2027'
-          ? '202620271'
-          : prev.session,
-      courses: prev.courses.slice(0, type === 'F1' ? 12 : 6).map((c) => ({
-        ...c,
-        status:
+    setCadetForm((prev) => {
+      let nextCourses = prev.courses.slice(0, type === 'F1' ? 12 : 6);
+      if (type === 'F1') {
+        const palapesOnly = nextCourses
+          .filter((c) => c.status !== 'GUGUR' && PALAPES_COURSES.some((p) => p.code === c.code))
+          .map((c) => ({
+            ...c,
+            status: c.status === 'TAMBAH' || c.status === 'GUGUR' ? 'HW' : c.status,
+            lecturer: BKKV_LECTURERS[0],
+          }));
+        nextCourses =
+          palapesOnly.length > 0
+            ? palapesOnly
+            : [
+                {
+                  code: getDefaultBKKVCode(prev.siri),
+                  section: '01',
+                  status: 'HW',
+                  credit: '1',
+                  lecturer: BKKV_LECTURERS[0],
+                },
+              ];
+      } else {
+        nextCourses = nextCourses.map((c) => ({
+          ...c,
+          status: c.status === 'GUGUR' ? 'GUGUR' : 'TAMBAH',
+        }));
+      }
+
+      return {
+        ...prev,
+        formType: type,
+        session:
           type === 'F1'
-            ? c.status === 'TAMBAH' || c.status === 'GUGUR'
-              ? 'HW'
-              : c.status
-            : c.status === 'GUGUR'
-            ? 'GUGUR'
-            : 'TAMBAH',
-      })),
-    }));
+            ? prev.session === '202620271'
+              ? '2026/2027'
+              : prev.session
+            : prev.session === '2026/2027'
+            ? '202620271'
+            : prev.session,
+        courses: nextCourses,
+      };
+    });
   };
 
   const handleSubmitCadet = async () => {

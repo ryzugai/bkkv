@@ -116,6 +116,23 @@ export const CadetPanel: React.FC<CadetPanelProps> = ({
     });
   };
 
+  const addDropOtherCourseRow = () => {
+    if (form.courses.length >= maxRows) return;
+    onFormChange({
+      ...form,
+      courses: [
+        ...form.courses,
+        {
+          code: '',
+          section: '01',
+          status: 'GUGUR',
+          credit: '1',
+          lecturer: '',
+        },
+      ],
+    });
+  };
+
   const removeCourseRow = (idx: number) => {
     if (form.courses.length <= 1) return;
     onFormChange({
@@ -442,158 +459,242 @@ export const CadetPanel: React.FC<CadetPanelProps> = ({
 
         {/* 4. Senarai Kursus & Pensyarah BKKV */}
         <div className="space-y-3 pt-1 border-t border-slate-100">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-semibold text-slate-700">
-              4. Kursus &amp; Pensyarah BKKV ({form.courses.length}/{maxRows})
+              4. Kursus &amp; Pensyarah ({form.courses.length}/{maxRows})
             </label>
             {!isLockedApproved && form.courses.length < maxRows && (
-              <button
-                type="button"
-                onClick={addCourseRow}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:text-emerald-950 transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Tambah Kursus
-              </button>
+              <div className="flex items-center gap-3">
+                {form.formType === 'F2' && (
+                  <button
+                    type="button"
+                    onClick={addDropOtherCourseRow}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:text-red-900 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Gugur Kursus Lain
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={addCourseRow}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:text-emerald-950 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  {form.formType === 'F2' ? 'Tambah PALAPES' : 'Tambah Kursus'}
+                </button>
+              </div>
             )}
           </div>
 
           <div className="space-y-3">
-            {form.courses.map((row, idx) => (
-              <div
-                key={idx}
-                className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500 font-mono-num">
-                    Kursus #{idx + 1}
-                  </span>
-                  {!isLockedApproved && form.courses.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeCourseRow(idx)}
-                      className="text-[11px] text-slate-500 hover:text-red-600 inline-flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Buang
-                    </button>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <div>
-                    <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
-                      Kursus PALAPES (Kod Kursus)
-                    </label>
-                    <select
-                      disabled={isLockedApproved}
-                      value={
-                        PALAPES_COURSES.some((c) => c.code === row.code)
-                          ? row.code
-                          : PALAPES_COURSES[0].code
-                      }
-                      onChange={(e) => {
-                        const chosen = PALAPES_COURSES.find((c) => c.code === e.target.value);
-                        updateCourse(idx, {
-                          code: e.target.value,
-                          credit: chosen?.credit || '1',
-                        });
-                      }}
-                      className="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
-                    >
-                      {PALAPES_COURSES.map((course) => (
-                        <option key={course.code} value={course.code}>
-                          {course.label}
-                        </option>
-                      ))}
-                    </select>
+            {form.courses.map((row, idx) => {
+              const isF2Drop = form.formType === 'F2' && row.status === 'GUGUR';
+              return (
+                <div
+                  key={idx}
+                  className={`p-3 border rounded-lg space-y-2.5 ${
+                    isF2Drop
+                      ? 'bg-red-50/40 border-red-200/80'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-slate-600 font-mono-num">
+                      Kursus #{idx + 1}
+                      {form.formType === 'F2' && (
+                        <span
+                          className={`ml-1.5 font-sans ${
+                            isF2Drop ? 'text-red-700' : 'text-emerald-800'
+                          }`}
+                        >
+                          · {isF2Drop ? 'Gugur Kursus' : 'Tambah PALAPES'}
+                        </span>
+                      )}
+                    </span>
+                    {!isLockedApproved && form.courses.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeCourseRow(idx)}
+                        className="text-[11px] text-slate-500 hover:text-red-600 inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Buang
+                      </button>
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-12 gap-2">
-                    <div className="col-span-3">
+                  <div className="space-y-2">
+                    <div>
                       <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
-                        Seksyen
+                        {isF2Drop
+                          ? 'Kod Kursus Untuk Digugurkan (cth: BKKR1121 / BITP1113)'
+                          : 'Kursus PALAPES (Kod Kursus)'}
                       </label>
-                      <input
-                        type="text"
-                        disabled={isLockedApproved}
-                        maxLength={3}
-                        value={row.section}
-                        onChange={(e) =>
-                          updateCourse(idx, { section: e.target.value.toUpperCase() })
-                        }
-                        placeholder="01"
-                        className="w-full px-2.5 py-1.5 text-xs font-mono-num bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
-                      />
-                    </div>
-                    <div className={form.formType === 'F1' ? 'col-span-6' : 'col-span-9'}>
-                      <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
-                        {form.formType === 'F1' ? 'Status' : 'Tambah / Gugur'}
-                      </label>
-                      {form.formType === 'F1' ? (
-                        <select
+                      {isF2Drop ? (
+                        <input
+                          type="text"
                           disabled={isLockedApproved}
-                          value={row.status}
-                          onChange={(e) => updateCourse(idx, { status: e.target.value })}
-                          className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
-                        >
-                          <option value="HW">HW (Hadir Wajib)</option>
-                          <option value="">Biasa (Kosong)</option>
-                          <option value="UM">UM (Ulangan)</option>
-                          <option value="UG">UG (Ulang Gred)</option>
-                          <option value="HWUM">HWUM</option>
-                          <option value="TM">TM (Tebus)</option>
-                        </select>
+                          maxLength={8}
+                          value={row.code}
+                          onChange={(e) =>
+                            updateCourse(idx, {
+                              code: e.target.value
+                                .toUpperCase()
+                                .replace(/[^A-Z0-9]/g, '')
+                                .slice(0, 8),
+                            })
+                          }
+                          placeholder="Taip kod kursus 8 aksara (cth: BKKR1121)"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-red-700 disabled:bg-slate-100"
+                        />
                       ) : (
                         <select
                           disabled={isLockedApproved}
-                          value={row.status === 'GUGUR' ? 'GUGUR' : 'TAMBAH'}
-                          onChange={(e) => updateCourse(idx, { status: e.target.value })}
-                          className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                          value={
+                            PALAPES_COURSES.some((c) => c.code === row.code)
+                              ? row.code
+                              : PALAPES_COURSES[0].code
+                          }
+                          onChange={(e) => {
+                            const chosen = PALAPES_COURSES.find(
+                              (c) => c.code === e.target.value
+                            );
+                            updateCourse(idx, {
+                              code: e.target.value,
+                              credit: chosen?.credit || '1',
+                            });
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
                         >
-                          <option value="TAMBAH">TAMBAH (TMBH)</option>
-                          <option value="GUGUR">GUGUR (GGR)</option>
+                          {PALAPES_COURSES.map((course) => (
+                            <option key={course.code} value={course.code}>
+                              {course.label}
+                            </option>
+                          ))}
                         </select>
                       )}
                     </div>
-                    {form.formType === 'F1' && (
+
+                    <div className="grid grid-cols-12 gap-2">
                       <div className="col-span-3">
                         <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
-                          Kredit
+                          Seksyen
                         </label>
                         <input
                           type="text"
                           disabled={isLockedApproved}
-                          maxLength={2}
-                          value={row.credit}
+                          maxLength={form.formType === 'F2' ? 2 : 3}
+                          value={row.section}
                           onChange={(e) =>
-                            updateCourse(idx, {
-                              credit: e.target.value.replace(/[^0-9]/g, ''),
-                            })
+                            updateCourse(idx, { section: e.target.value.toUpperCase() })
                           }
-                          placeholder="1"
-                          className="w-full px-2 py-1.5 text-xs font-mono-num bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                          placeholder="01"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono-num bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
                         />
                       </div>
+                      <div className={form.formType === 'F1' ? 'col-span-6' : 'col-span-9'}>
+                        <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                          {form.formType === 'F1' ? 'Status' : 'Tambah / Gugur'}
+                        </label>
+                        {form.formType === 'F1' ? (
+                          <select
+                            disabled={isLockedApproved}
+                            value={row.status}
+                            onChange={(e) => updateCourse(idx, { status: e.target.value })}
+                            className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                          >
+                            <option value="HW">HW (Hadir Wajib)</option>
+                            <option value="">Biasa (Kosong)</option>
+                            <option value="UM">UM (Ulangan)</option>
+                            <option value="UG">UG (Ulang Gred)</option>
+                            <option value="HWUM">HWUM</option>
+                            <option value="TM">TM (Tebus)</option>
+                          </select>
+                        ) : (
+                          <select
+                            disabled={isLockedApproved}
+                            value={row.status === 'GUGUR' ? 'GUGUR' : 'TAMBAH'}
+                            onChange={(e) => {
+                              const nextStatus = e.target.value;
+                              if (nextStatus === 'GUGUR') {
+                                updateCourse(idx, {
+                                  status: 'GUGUR',
+                                  lecturer:
+                                    row.lecturer === BKKV_LECTURERS[0] ? '' : row.lecturer,
+                                });
+                              } else {
+                                updateCourse(idx, {
+                                  status: 'TAMBAH',
+                                  code: PALAPES_COURSES.some((c) => c.code === row.code)
+                                    ? row.code
+                                    : PALAPES_COURSES[0].code,
+                                  lecturer: BKKV_LECTURERS[0],
+                                });
+                              }
+                            }}
+                            className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                          >
+                            <option value="TAMBAH">TAMBAH — Kursus PALAPES (TMBH)</option>
+                            <option value="GUGUR">GUGUR — Kursus Lain / PALAPES (GGR)</option>
+                          </select>
+                        )}
+                      </div>
+                      {form.formType === 'F1' && (
+                        <div className="col-span-3">
+                          <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                            Kredit
+                          </label>
+                          <input
+                            type="text"
+                            disabled={isLockedApproved}
+                            maxLength={2}
+                            value={row.credit}
+                            onChange={(e) =>
+                              updateCourse(idx, {
+                                credit: e.target.value.replace(/[^0-9]/g, ''),
+                              })
+                            }
+                            placeholder="1"
+                            className="w-full px-2 py-1.5 text-xs font-mono-num bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                      {isF2Drop
+                        ? 'Nama Pensyarah Kursus Digugurkan (Pilihan)'
+                        : 'Nama Pensyarah / Jurulatih BKKV'}
+                    </label>
+                    {isF2Drop ? (
+                      <input
+                        type="text"
+                        disabled={isLockedApproved}
+                        maxLength={150}
+                        value={row.lecturer}
+                        onChange={(e) =>
+                          updateCourse(idx, { lecturer: e.target.value.toUpperCase() })
+                        }
+                        placeholder="Taip nama pensyarah atau biarkan kosong untuk tandatangan fizikal"
+                        className="w-full px-2.5 py-1.5 text-xs text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-red-700 disabled:bg-slate-100"
+                      />
+                    ) : (
+                      <select
+                        disabled={isLockedApproved}
+                        value={BKKV_LECTURERS[0]}
+                        onChange={(e) => updateCourse(idx, { lecturer: e.target.value })}
+                        className="w-full px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                      >
+                        <option value={BKKV_LECTURERS[0]}>{BKKV_LECTURERS[0]}</option>
+                      </select>
                     )}
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
-                    Nama Pensyarah / Jurulatih BKKV
-                  </label>
-                  <select
-                    disabled={isLockedApproved}
-                    value={BKKV_LECTURERS[0]}
-                    onChange={(e) => updateCourse(idx, { lecturer: e.target.value })}
-                    className="w-full px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
-                  >
-                    <option value={BKKV_LECTURERS[0]}>{BKKV_LECTURERS[0]}</option>
-                  </select>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

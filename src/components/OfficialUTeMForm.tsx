@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CourseRow, PermohonanFormState } from '../types/palapes';
 import { computeTotalCredit } from '../firebase';
+import { DEFAULT_LECTURER } from '../data/cadets';
 
 interface OfficialUTeMFormProps {
   form: PermohonanFormState;
@@ -543,7 +544,7 @@ export const OfficialUTeMForm: React.FC<OfficialUTeMFormProps> = ({ form }) => {
                   fontSize="10px"
                 />
                 {/* TANDATANGAN PENSYARAH (di atas garisan) + NAMA (di bawah garisan) */}
-                {form.lecturerSigDataUrl && (
+                {form.lecturerSigDataUrl && row.lecturer === DEFAULT_LECTURER && (
                   <div
                     style={{
                       left: '62.0%',
@@ -560,16 +561,18 @@ export const OfficialUTeMForm: React.FC<OfficialUTeMFormProps> = ({ form }) => {
                     />
                   </div>
                 )}
-                <div
-                  style={{
-                    left: '61.6%',
-                    top: `${g.sigLineY + 0.12}%`,
-                    width: '27.3%',
-                  }}
-                  className="absolute text-center text-[7.2px] font-bold text-black uppercase truncate leading-tight"
-                >
-                  {row.lecturer}
-                </div>
+                {row.lecturer && (
+                  <div
+                    style={{
+                      left: '61.6%',
+                      top: `${g.sigLineY + 0.12}%`,
+                      width: '27.3%',
+                    }}
+                    className="absolute text-center text-[7.2px] font-bold text-black uppercase truncate leading-tight"
+                  >
+                    {row.lecturer}
+                  </div>
+                )}
               </React.Fragment>
             );
           })}
