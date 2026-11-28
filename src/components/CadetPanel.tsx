@@ -16,6 +16,7 @@ import {
   ADVISOR_PRESETS,
   BKKV_LECTURERS,
   CADETS_DB,
+  PALAPES_COURSES,
   SIRI_OPTIONS,
   getDefaultBKKVCode,
   getDefaultYear,
@@ -105,10 +106,10 @@ export const CadetPanel: React.FC<CadetPanelProps> = ({
       courses: [
         ...form.courses,
         {
-          code: '',
+          code: PALAPES_COURSES[0].code,
           section: '01',
           status: form.formType === 'F1' ? 'HW' : 'TAMBAH',
-          credit: '1',
+          credit: PALAPES_COURSES[0].credit,
           lecturer: BKKV_LECTURERS[0],
         },
       ],
@@ -479,91 +480,103 @@ export const CadetPanel: React.FC<CadetPanelProps> = ({
                   )}
                 </div>
 
-                <div className="grid grid-cols-12 gap-2">
-                  <div className="col-span-4">
+                <div className="space-y-2">
+                  <div>
                     <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
-                      Kod Kursus
+                      Kursus PALAPES (Kod Kursus)
                     </label>
-                    <input
-                      type="text"
+                    <select
                       disabled={isLockedApproved}
-                      maxLength={12}
-                      value={row.code}
-                      onChange={(e) =>
+                      value={
+                        PALAPES_COURSES.some((c) => c.code === row.code)
+                          ? row.code
+                          : PALAPES_COURSES[0].code
+                      }
+                      onChange={(e) => {
+                        const chosen = PALAPES_COURSES.find((c) => c.code === e.target.value);
                         updateCourse(idx, {
-                          code: e.target.value.toUpperCase().replace(/\s+/g, ''),
-                        })
-                      }
-                      placeholder="BKKV1112"
-                      className="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
-                    />
+                          code: e.target.value,
+                          credit: chosen?.credit || '1',
+                        });
+                      }}
+                      className="w-full px-2.5 py-1.5 text-xs font-mono-num font-bold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                    >
+                      {PALAPES_COURSES.map((course) => (
+                        <option key={course.code} value={course.code}>
+                          {course.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  <div className="col-span-2">
-                    <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
-                      Seksyen
-                    </label>
-                    <input
-                      type="text"
-                      disabled={isLockedApproved}
-                      maxLength={2}
-                      value={row.section}
-                      onChange={(e) =>
-                        updateCourse(idx, { section: e.target.value.toUpperCase() })
-                      }
-                      placeholder="01"
-                      className="w-full px-2 py-1.5 text-xs font-mono-num bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
-                    />
-                  </div>
-                  <div className={form.formType === 'F1' ? 'col-span-4' : 'col-span-6'}>
-                    <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
-                      {form.formType === 'F1' ? 'Status' : 'Tambah / Gugur'}
-                    </label>
-                    {form.formType === 'F1' ? (
-                      <select
-                        disabled={isLockedApproved}
-                        value={row.status}
-                        onChange={(e) => updateCourse(idx, { status: e.target.value })}
-                        className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
-                      >
-                        <option value="HW">HW (Hadir Wajib)</option>
-                        <option value="">Biasa (Kosong)</option>
-                        <option value="UM">UM (Ulangan)</option>
-                        <option value="UG">UG (Ulang Gred)</option>
-                        <option value="HWUM">HWUM</option>
-                        <option value="TM">TM (Tebus)</option>
-                      </select>
-                    ) : (
-                      <select
-                        disabled={isLockedApproved}
-                        value={row.status === 'GUGUR' ? 'GUGUR' : 'TAMBAH'}
-                        onChange={(e) => updateCourse(idx, { status: e.target.value })}
-                        className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
-                      >
-                        <option value="TAMBAH">TAMBAH (TMBH)</option>
-                        <option value="GUGUR">GUGUR (GGR)</option>
-                      </select>
-                    )}
-                  </div>
-                  {form.formType === 'F1' && (
-                    <div className="col-span-2">
+
+                  <div className="grid grid-cols-12 gap-2">
+                    <div className="col-span-3">
                       <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
-                        Kredit
+                        Seksyen
                       </label>
                       <input
                         type="text"
                         disabled={isLockedApproved}
-                        maxLength={2}
-                        value={row.credit}
+                        maxLength={3}
+                        value={row.section}
                         onChange={(e) =>
-                          updateCourse(idx, {
-                            credit: e.target.value.replace(/[^0-9]/g, ''),
-                          })
+                          updateCourse(idx, { section: e.target.value.toUpperCase() })
                         }
-                        placeholder="1"
-                        className="w-full px-2 py-1.5 text-xs font-mono-num bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                        placeholder="01"
+                        className="w-full px-2.5 py-1.5 text-xs font-mono-num bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
                       />
                     </div>
-                  )}
+                    <div className={form.formType === 'F1' ? 'col-span-6' : 'col-span-9'}>
+                      <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                        {form.formType === 'F1' ? 'Status' : 'Tambah / Gugur'}
+                      </label>
+                      {form.formType === 'F1' ? (
+                        <select
+                          disabled={isLockedApproved}
+                          value={row.status}
+                          onChange={(e) => updateCourse(idx, { status: e.target.value })}
+                          className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                        >
+                          <option value="HW">HW (Hadir Wajib)</option>
+                          <option value="">Biasa (Kosong)</option>
+                          <option value="UM">UM (Ulangan)</option>
+                          <option value="UG">UG (Ulang Gred)</option>
+                          <option value="HWUM">HWUM</option>
+                          <option value="TM">TM (Tebus)</option>
+                        </select>
+                      ) : (
+                        <select
+                          disabled={isLockedApproved}
+                          value={row.status === 'GUGUR' ? 'GUGUR' : 'TAMBAH'}
+                          onChange={(e) => updateCourse(idx, { status: e.target.value })}
+                          className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                        >
+                          <option value="TAMBAH">TAMBAH (TMBH)</option>
+                          <option value="GUGUR">GUGUR (GGR)</option>
+                        </select>
+                      )}
+                    </div>
+                    {form.formType === 'F1' && (
+                      <div className="col-span-3">
+                        <label className="block text-[10px] font-medium text-slate-500 mb-0.5">
+                          Kredit
+                        </label>
+                        <input
+                          type="text"
+                          disabled={isLockedApproved}
+                          maxLength={2}
+                          value={row.credit}
+                          onChange={(e) =>
+                            updateCourse(idx, {
+                              credit: e.target.value.replace(/[^0-9]/g, ''),
+                            })
+                          }
+                          placeholder="1"
+                          className="w-full px-2 py-1.5 text-xs font-mono-num bg-white border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 disabled:bg-slate-100"
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div>

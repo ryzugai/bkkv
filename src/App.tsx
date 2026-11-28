@@ -31,6 +31,7 @@ import {
 } from './firebase';
 import {
   BKKV_LECTURERS,
+  PALAPES_COURSES,
   getDefaultBKKVCode,
   getDefaultYear,
 } from './data/cadets';
@@ -72,10 +73,10 @@ function createInitialForm(formType: FormType = 'F1'): PermohonanFormState {
     transferCredit: '',
     courses: [
       {
-        code: 'BKKV1112',
+        code: PALAPES_COURSES[0].code,
         section: '01',
         status: formType === 'F1' ? 'HW' : 'TAMBAH',
-        credit: '1',
+        credit: PALAPES_COURSES[0].credit,
         lecturer: BKKV_LECTURERS[0],
       },
     ],
@@ -777,8 +778,8 @@ function PalapesWorkspace() {
               </h2>
               <ol className="text-xs text-slate-600 space-y-2 list-decimal pl-4 leading-relaxed">
                 <li>Pilih borang rasmi: <strong>PK10/F1</strong> (Pendaftaran Kursus Baharu) atau <strong>PK10/F2</strong> (Pembetulan Slip Pendaftaran).</li>
-                <li>Tapis mengikut Siri atau taip Nama / No. Matrik. Maklumat Nama Penuh, No. Matrik berpetak, Fakulti, Tahun/Program, dan Kod Kursus BKKV akan diisi automatik (Junior: <strong>BKKV1112</strong>, Intermediate: <strong>BKKV2112</strong>, Senior: <strong>BKKV3112</strong>).</li>
-                <li>Lengkapkan No. Kad Pengenalan, pilih Pensyarah BKKV dan maklumat Penasihat Akademik (PA), serta turunkan tandatangan digital pada kanvas.</li>
+                <li>Tapis mengikut Siri atau taip Nama / No. Matrik. Maklumat Nama Penuh, No. Matrik berpetak, Fakulti, Tahun/Program, dan Kod Kursus PALAPES akan diisi automatik (Junior: <strong>BKKV1611</strong>, Intermediate: <strong>BKKV1631</strong>, Senior: <strong>BKKV1651</strong>) dan boleh dipilih daripada senarai PALAPES 1 hingga PALAPES 5.</li>
+                <li>Lengkapkan No. Kad Pengenalan, semak Pensyarah BKKV (<strong>LT. DR. MOHD GUZAIRY BIN ABD GHANI</strong>) serta maklumat Penasihat Akademik (PA), dan turunkan tandatangan digital pada kanvas.</li>
                 <li>Klik <strong>Hantar Permohonan</strong> untuk menyimpan rekod ke Firestore bagi semakan PA, atau klik <strong>Cetak / Simpan PDF</strong> bersaiz A4 rasmi.</li>
               </ol>
             </div>
@@ -798,37 +799,31 @@ function PalapesWorkspace() {
 
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
             <h2 className="text-sm font-bold font-display text-slate-900">
-              03. Jadual Pemetaan Kod Kursus BKKV PALAPES UTeM
+              03. Senarai Kursus PALAPES UTeM Yang Ditetapkan
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2 pr-4 font-semibold">Siri Latihan</th>
-                    <th className="py-2 pr-4 font-semibold">Kod Kursus Automatik</th>
-                    <th className="py-2 pr-4 font-semibold">Jumlah Pegawai Kadet</th>
-                    <th className="py-2 font-semibold">Status Lazim (PK10/F1)</th>
+                    <th className="py-2 pr-4 font-semibold">Nama Kursus</th>
+                    <th className="py-2 pr-4 font-semibold">Kod Kursus</th>
+                    <th className="py-2 pr-4 font-semibold">Kredit</th>
+                    <th className="py-2 font-semibold">Pensyarah / Jurulatih</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
-                  <tr>
-                    <td className="py-2.5 pr-4 font-semibold">Junior (Siri 7)</td>
-                    <td className="py-2.5 pr-4 font-mono-num font-bold text-emerald-900">BKKV1112</td>
-                    <td className="py-2.5 pr-4 font-mono-num">49 kadet</td>
-                    <td className="py-2.5">HW (Hadir Wajib)</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 pr-4 font-semibold">Intermediate (Siri 6)</td>
-                    <td className="py-2.5 pr-4 font-mono-num font-bold text-emerald-900">BKKV2112</td>
-                    <td className="py-2.5 pr-4 font-mono-num">45 kadet</td>
-                    <td className="py-2.5">HW (Hadir Wajib)</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 pr-4 font-semibold">Senior (Siri 5)</td>
-                    <td className="py-2.5 pr-4 font-mono-num font-bold text-emerald-900">BKKV3112</td>
-                    <td className="py-2.5 pr-4 font-mono-num">42 kadet</td>
-                    <td className="py-2.5">HW (Hadir Wajib)</td>
-                  </tr>
+                  {PALAPES_COURSES.map((course) => (
+                    <tr key={course.code}>
+                      <td className="py-2.5 pr-4 font-semibold">
+                        {course.label.split(' (')[0]}
+                      </td>
+                      <td className="py-2.5 pr-4 font-mono-num font-bold text-emerald-900">
+                        {course.code}
+                      </td>
+                      <td className="py-2.5 pr-4 font-mono-num">{course.credit}</td>
+                      <td className="py-2.5">{BKKV_LECTURERS[0]}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

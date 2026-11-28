@@ -7,10 +7,24 @@ export const SIRI_OPTIONS: { value: 'ALL' | SiriType; label: string; count: numb
   { value: 'SENIOR (SIRI 5)', label: 'Senior (Siri 5)', count: 42 },
 ];
 
+export interface PalapesCourseOption {
+  code: string;
+  label: string;
+  credit: string;
+}
+
+export const PALAPES_COURSES: PalapesCourseOption[] = [
+  { code: 'BKKV1611', label: 'PALAPES 1 (BKKV1611)', credit: '1' },
+  { code: 'BKKV1621', label: 'PALAPES 2 (BKKV1621)', credit: '1' },
+  { code: 'BKKV1631', label: 'PALAPES 3 (BKKV1631)', credit: '1' },
+  { code: 'BKKV1641', label: 'PALAPES 4 (BKKV1641)', credit: '1' },
+  { code: 'BKKV1651', label: 'PALAPES 5 (BKKV1651)', credit: '1' },
+];
+
 export function getDefaultBKKVCode(siri: SiriType): string {
-  if (siri === 'JUNIOR (SIRI 7)') return 'BKKV1112';
-  if (siri === 'INTERMEDIATE (SIRI 6)') return 'BKKV2112';
-  return 'BKKV3112';
+  if (siri === 'JUNIOR (SIRI 7)') return 'BKKV1611';
+  if (siri === 'INTERMEDIATE (SIRI 6)') return 'BKKV1631';
+  return 'BKKV1651';
 }
 
 export function getDefaultYear(siri: SiriType): string {

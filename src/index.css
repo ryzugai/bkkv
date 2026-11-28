@@ -23,7 +23,7 @@
   color: #000000;
   background-color: #ffffff;
   width: 210mm;
-  min-height: 297mm;
+  height: 297mm;
   box-sizing: border-box;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -103,7 +103,7 @@ canvas.sig-pad {
     min-height: 297mm !important;
     max-height: 297mm !important;
     margin: 0 !important;
-    padding: 9mm 11mm 8mm 11mm !important;
+    padding: 0 !important;
     border: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
